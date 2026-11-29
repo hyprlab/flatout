@@ -423,13 +423,17 @@
     var words = (KEYWORDS[lang] || "").split(" ").filter(Boolean);
     var hash = lang === "shell" || lang === "yaml" || lang === "python" || lang === "toml" || lang === "ini";
     var slash = lang === "rust" || lang === "javascript" || lang === "json";
+    // Every alternative is a group, so the group that matched says what it is;
+    // one a language doesn't have can never match.
+    var NEVER = "(\\b\\B)";
     var parts = [
-      hash ? "(#[^\\n]*)" : "(?!)",
-      slash ? "(//[^\\n]*)" : "(?!)",
+      // A # starts a comment only at a line's start or after a space, not in an address.
+      hash ? "((?:^|(?<=\\s))#[^\\n]*)" : NEVER,
+      slash ? "(//[^\\n]*)" : NEVER,
       "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')",
       "(\\b\\d+(?:\\.\\d+)*\\b)",
-      lang === "yaml" ? "(^[ \\t-]*[A-Za-z_][\\w.-]*(?=:))" : "(?!)",
-      words.length ? "(\\b(?:" + words.join("|") + ")\\b)" : "(?!)"
+      lang === "yaml" ? "(^[ \\t-]*[A-Za-z_][\\w.-]*(?=:))" : NEVER,
+      words.length ? "(\\b(?:" + words.join("|") + ")\\b)" : NEVER
     ];
     var re = new RegExp(parts.join("|"), "gm");
     var out = "", last = 0, m;

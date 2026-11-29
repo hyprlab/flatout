@@ -15,7 +15,7 @@
           {%- if tags or img.url %}
           <div class="docker-image__foot">
             {%- for t in tags.split() %}<span class="docker-image__tag">{{ t }}</span>{% endfor %}
-            {%- if img.url and s.link(img.url) %}<a class="docker-image__link" href="{{ s.link(img.url) }}" target="_blank" rel="noopener">Docker Hub&nbsp;→</a>{% endif %}
+            {%- if img.url and s.link(img.url) %}<a class="docker-image__link" href="{{ s.link(img.url) }}" target="_blank" rel="noopener">{{ s.fill(img.get('link_label') or 'Docker Hub') }}&nbsp;→</a>{% endif %}
           </div>
           {%- endif %}
         </article>

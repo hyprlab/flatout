@@ -2125,7 +2125,7 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
 
 /* ----------------------------- docker --------------------------- */
 /* The Docker section: a card per image beside a code box. */
-.docker__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+.docker__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 28px; align-items: start; }
 .docker__images { display: grid; gap: 14px; }
 .docker-image {
   padding: 18px 20px;
@@ -2168,7 +2168,8 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   background: none; color: var(--code-fg);
   font: 600 .74rem/1 var(--font-body); cursor: pointer;
 }
-.code-panel pre { margin: 0; padding: 18px 20px; overflow-x: auto; font-size: .86rem; line-height: 1.65; }
+/* Long commands wrap rather than hide past the edge; copying takes them whole. */
+.code-panel pre { margin: 0; padding: 18px 20px; white-space: pre-wrap; overflow-wrap: break-word; font-size: .82rem; line-height: 1.65; }
 .code-panel code { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", monospace; }
 .docker__note { margin-top: 14px; color: var(--ink-soft); font-size: .92rem; }
 .docker__grid--one { grid-template-columns: minmax(0, 1fr); }

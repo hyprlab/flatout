@@ -440,6 +440,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                 "body": markdown("Text", max=1200),
                 "tags": text("Tags", max=200, help="Separated by spaces or commas, such as latest beta 2."),
                 "url": url("Link", help="Its page on Docker Hub, say."),
+                "link_label": text("Link label", "Docker Hub", max=40),
             }), max=8, item_label="image", title_field="title"),
             "code_title": text("Code box title", "docker-compose.yml", max=120),
             "code": textarea("Code", max=8000, help="A compose file or commands, shown in a box with a copy button."),
