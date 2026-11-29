@@ -564,8 +564,9 @@ given with the upload wins, then what the file says, then the file's name.
 msitools, which the Docker image has, reads an `.msi`; a program needs
 nothing.
 
-WinSparkle compares that version with the one the running app reports, its
-own `FileVersion` unless it calls `win_sparkle_set_app_details`, by Sparkle's
+WinSparkle compares that version with the one the running app reports, the
+`ProductVersion` in its own version resource unless it calls
+`win_sparkle_set_app_build_version`, by Sparkle's
 rules (`1.10` after `1.9`, and `1.4.0.0` after `1.4.0`). Upload with the
 version written the way the app writes its own, or give it with the upload.
 A version already on the channel is refused.
