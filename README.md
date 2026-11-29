@@ -52,6 +52,9 @@ install. Scripts and AI agents can do all of it through an API and an MCP server
   the type size and the images. A live preview shows the draft and nothing goes
   live until you publish. You can also turn the site off and keep only the
   repositories.
+- **Documentation pages.** Write guides in the admin and publish them at
+  `/docs`, with a sidebar by category, search and a list of each guide's
+  headings.
 - **Release notes from the repository.** The homepage shows the newest releases
   and a release notes page lists them all, sorted by version and filtered by
   channel.

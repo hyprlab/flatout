@@ -156,7 +156,8 @@ def robots():
 def sitemap():
     base = site.base_url()
     doc = site.get("live")
-    urls = [base + "/"] + [f"{base}/{p['slug']}" for p in doc["pages"] if p["published"]]
+    from .docs import sitemap_urls
+    urls = [base + "/"] + [f"{base}/{p['slug']}" for p in doc["pages"] if p["published"]] + sitemap_urls(doc, base)
     if site.status() != "published":
         urls = []
     body = "".join(f"<url><loc>{_xml_escape(u)}</loc></url>" for u in urls)

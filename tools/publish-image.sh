@@ -25,7 +25,10 @@ if [[ "$VERSION" == *-* ]]; then
     tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:beta")
 else
     minor="${VERSION%.*}"
-    tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:$minor" -t "$IMAGE:latest")
+    major="${VERSION%%.*}"
+    # :2 follows every 2.x release, so an install on it takes each update
+    # that needs nothing done by hand and never a MAJOR one.
+    tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:$minor" -t "$IMAGE:$major" -t "$IMAGE:latest")
 fi
 
 src=$(mktemp -d)

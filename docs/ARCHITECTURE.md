@@ -15,6 +15,8 @@ flatout/
   site_schema.py   the public site as data: every field, section type, default
   site.py          the site document: draft, live, publishing, rendering helpers
   public.py        the homepage, pages, uploaded media
+  docs.py          the documentation at /docs: guides from the site document,
+                   their anchors and outline, and the search index
   media.py         storing uploaded images and fonts
   icons.py         the icon set the editor offers
   releases.py      what the site reads about releases
@@ -56,6 +58,14 @@ same declaration fills in a new install, validates every change, builds the
 editor's forms (the editor reads it as JSON), and becomes the API's JSON
 Schema. A new field is one line there and one use in a template; nothing else
 needs to learn about it.
+
+**The documentation is part of the site document.** Guides could have been
+files on disk, but then the admin, the API and the MCP server couldn't write
+them, and they would have no draft or history. As one more part of the
+document they get all of that for nothing. Their headings get anchors after
+sanitizing, from ids `docs.py` makes itself, so the ids always pass the
+sanitizer's rule and the outline matches the page. Search runs in the
+browser over a small JSON index: a few dozen guides need no search engine.
 
 **A draft and a live copy.** Editing never touches what visitors see. The
 editor saves the whole draft a moment after each change; publishing validates

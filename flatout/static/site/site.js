@@ -396,3 +396,218 @@
     });
   });
 })();
+
+/* ————— Documentation and code (docs.py) ————— */
+(function () {
+  "use strict";
+
+  /* Code blocks: a copy button on each, and light coloring for the
+     language the block names. Hand-written on purpose: no library, and only
+     comments, strings, numbers, keywords and keys, which is what helps when
+     reading commands and config files. */
+  var KEYWORDS = {
+    shell: "if then else elif fi for in do done case esac while until function return export local sudo cd echo set",
+    yaml: "true false null yes no on off",
+    json: "true false null",
+    toml: "true false",
+    python: "def class return if elif else for while in import from as with try except finally raise pass None True False and or not lambda yield async await",
+    rust: "fn let mut pub use mod struct enum impl trait for in if else match return self Self crate super async await where loop while const static true false",
+    javascript: "var let const function return if else for while in of new this class import from export default async await true false null undefined",
+    ini: "true false"
+  };
+  var ALIASES = { sh: "shell", bash: "shell", console: "shell", zsh: "shell", yml: "yaml", py: "python",
+                  rs: "rust", js: "javascript", ts: "javascript", conf: "ini", env: "ini", dockerfile: "shell" };
+  function escapeHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function color(code, lang) {
+    lang = ALIASES[lang] || lang;
+    var words = (KEYWORDS[lang] || "").split(" ").filter(Boolean);
+    var hash = lang === "shell" || lang === "yaml" || lang === "python" || lang === "toml" || lang === "ini";
+    var slash = lang === "rust" || lang === "javascript" || lang === "json";
+    var parts = [
+      hash ? "(#[^\\n]*)" : "(?!)",
+      slash ? "(//[^\\n]*)" : "(?!)",
+      "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')",
+      "(\\b\\d+(?:\\.\\d+)*\\b)",
+      lang === "yaml" ? "(^[ \\t-]*[A-Za-z_][\\w.-]*(?=:))" : "(?!)",
+      words.length ? "(\\b(?:" + words.join("|") + ")\\b)" : "(?!)"
+    ];
+    var re = new RegExp(parts.join("|"), "gm");
+    var out = "", last = 0, m;
+    while ((m = re.exec(code))) {
+      if (m[0] === "") { re.lastIndex++; continue; }
+      out += escapeHtml(code.slice(last, m.index));
+      var cls = m[1] || m[2] ? "c" : m[3] ? "s" : m[4] ? "n" : m[5] ? "p" : "k";
+      out += '<span class="tok-' + cls + '">' + escapeHtml(m[0]) + "</span>";
+      last = re.lastIndex;
+    }
+    return out + escapeHtml(code.slice(last));
+  }
+  document.querySelectorAll("pre > code[class*='language-']").forEach(function (code) {
+    var lang = (code.className.match(/language-([\w+#-]+)/) || [])[1];
+    if (lang && lang !== "text" && lang !== "plain") code.innerHTML = color(code.textContent, lang.toLowerCase());
+  });
+  document.querySelectorAll(".prose pre").forEach(function (pre) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-btn";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = (pre.querySelector("code") || pre).textContent.replace(/\n$/, "");
+      function done() {
+        btn.textContent = "Copied!";
+        btn.classList.add("is-copied");
+        setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("is-copied"); }, 2000);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+    pre.appendChild(btn);
+  });
+
+  var docs = document.querySelector("[data-docs]");
+  if (!docs) return;
+
+  /* The sidebar as a drawer on phones. */
+  var side = document.querySelector("[data-docs-side]");
+  var scrim = document.querySelector("[data-docs-scrim]");
+  var menuBtn = document.querySelector("[data-docs-menu]");
+  function drawer(open) {
+    side.classList.toggle("is-open", open);
+    scrim.hidden = !open;
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (menuBtn) menuBtn.addEventListener("click", function () { drawer(!side.classList.contains("is-open")); });
+  scrim.addEventListener("click", function () { drawer(false); });
+
+  /* On this page: the heading being read is marked. */
+  var links = Array.prototype.slice.call(document.querySelectorAll("[data-toc-link]"));
+  if (links.length && "IntersectionObserver" in window) {
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+    var visible = {};
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      var current = null;
+      links.some(function (a) {
+        var id = a.getAttribute("href").slice(1);
+        if (visible[id]) { current = a; return true; }
+        return false;
+      });
+      if (current) links.forEach(function (a) { a.classList.toggle("is-active", a === current); });
+    }, { rootMargin: "0px 0px -70% 0px" });
+    Object.keys(byId).forEach(function (id) {
+      var h = document.getElementById(id);
+      if (h) observer.observe(h);
+    });
+  }
+
+  /* Search: the index is fetched the first time it opens. */
+  var dialog = document.getElementById("docs-search");
+  var input = dialog.querySelector("[data-docs-search-input]");
+  var list = dialog.querySelector("[data-docs-search-results]");
+  var empty = dialog.querySelector("[data-docs-search-empty]");
+  var index = null, hits = [], chosen = 0, opener = null;
+
+  function load() {
+    if (index) return Promise.resolve(index);
+    return fetch(docs.getAttribute("data-search-url"), { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { index = data; return data; });
+  }
+  function terms(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
+  function score(item, words) {
+    var total = 0, title = item.title.toLowerCase(), text = (item.summary + " " + item.text).toLowerCase();
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], s = 0;
+      if (title.indexOf(w) !== -1) s += 10;
+      item.headings.forEach(function (h) { if (h.text.toLowerCase().indexOf(w) !== -1) s += 4; });
+      if (text.indexOf(w) !== -1) s += 1;
+      if (!s) return 0;
+      total += s;
+    }
+    return total;
+  }
+  function anchorFor(item, words) {
+    var h = item.headings.filter(function (h) {
+      var t = h.text.toLowerCase();
+      return words.some(function (w) { return t.indexOf(w) !== -1; });
+    })[0];
+    return h ? { url: item.url + "#" + h.id, where: h.text } : { url: item.url, where: "" };
+  }
+  function snippet(item, words) {
+    var text = item.text, lower = text.toLowerCase(), at = -1;
+    words.some(function (w) { at = lower.indexOf(w); return at !== -1; });
+    if (at === -1) return item.summary;
+    var start = Math.max(0, at - 50);
+    return (start ? "…" : "") + text.slice(start, at + 110) + "…";
+  }
+  function mark(text, words) {
+    var out = escapeHtml(text);
+    words.forEach(function (w) {
+      var safe = escapeHtml(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp("(" + safe + ")", "gi"), "<mark>$1</mark>");
+    });
+    return out;
+  }
+  function render() {
+    var words = terms(input.value);
+    list.innerHTML = "";
+    hits = !words.length || !index ? [] : index
+      .map(function (item) { return { item: item, score: score(item, words) }; })
+      .filter(function (h) { return h.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 12);
+    empty.hidden = !words.length || hits.length > 0;
+    hits.forEach(function (h, i) {
+      var target = anchorFor(h.item, words);
+      var li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", i === chosen ? "true" : "false");
+      li.innerHTML = '<a href="' + escapeHtml(target.url) + '">' +
+        '<span class="docs-search__hit-where">' + escapeHtml(h.item.category + (target.where ? " › " + target.where : "")) + "</span>" +
+        '<span class="docs-search__hit-title">' + mark(h.item.title, words) + "</span>" +
+        '<span class="docs-search__hit-text">' + mark(snippet(h.item, words), words) + "</span></a>";
+      list.appendChild(li);
+    });
+  }
+  function choose(i) {
+    if (!hits.length) return;
+    chosen = (i + hits.length) % hits.length;
+    Array.prototype.forEach.call(list.children, function (li, n) {
+      li.setAttribute("aria-selected", n === chosen ? "true" : "false");
+      if (n === chosen) li.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function open() {
+    opener = document.activeElement;
+    drawer(false);
+    dialog.hidden = false;
+    input.value = "";
+    chosen = 0;
+    render();
+    input.focus();
+    load().then(render, function () {});
+  }
+  function close() {
+    dialog.hidden = true;
+    if (opener && opener.focus) opener.focus();
+  }
+  document.querySelectorAll("[data-docs-search]").forEach(function (b) { b.addEventListener("click", open); });
+  dialog.querySelector("[data-docs-search-close]").addEventListener("click", close);
+  input.addEventListener("input", function () { chosen = 0; render(); });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); choose(chosen + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); choose(chosen - 1); }
+    else if (e.key === "Enter" && hits.length) {
+      e.preventDefault();
+      location.href = list.children[chosen].querySelector("a").getAttribute("href");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !dialog.hidden) { close(); return; }
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "") || (e.target || {}).isContentEditable;
+    if (dialog.hidden && !typing && (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"))) {
+      e.preventDefault();
+      open();
+    }
+  });
+})();

@@ -10,7 +10,7 @@ import json
 from flask import Blueprint, abort, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
-from . import checklist, public, site, site_schema
+from . import checklist, docs, public, site, site_schema
 from . import stats as install_stats
 from . import releases as releases_info
 from .models import User
@@ -80,6 +80,11 @@ def pages():
     return _editor("pages", "pages", "Pages")
 
 
+@bp.route("/docs")
+def docs_editor():
+    return _editor("docs", "docs", "Docs")
+
+
 @bp.route("/media", endpoint="media")
 def media_library():
     return _page("admin/media.html", "media", "Media")
@@ -99,6 +104,25 @@ def preview_status(state):
         abort(404)
     resp = public.render_status(state, follow_redirect=False)
     resp.status_code = 200
+    return resp
+
+
+@bp.route("/preview/docs")
+def preview_docs():
+    """The draft documentation's index, published or not."""
+    return docs.render_index(site.get("draft"), preview=True)
+
+
+@bp.route("/preview/docs/search.json")
+def preview_docs_search():
+    return docs.search_index(site.get("draft"), preview=True)
+
+
+@bp.route("/preview/docs/<slug>")
+def preview_guide(slug):
+    resp = docs.render_guide(site.get("draft"), slug, preview=True)
+    if resp is None:
+        abort(404)
     return resp
 
 

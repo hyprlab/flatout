@@ -28,7 +28,7 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 RESERVED_SLUGS = {
     "admin", "api", "login", "logout", "register", "setup", "healthz", "media",
     "flatpak", "repo", "rpm", "deb", "static", "mcp", "preview", "download", "account",
-    "settings", "search", "robots.txt", "sitemap.xml", "favicon.ico", "items",
+    "settings", "search", "robots.txt", "sitemap.xml", "favicon.ico", "items", "docs",
 }
 
 
@@ -264,6 +264,13 @@ SECTION_TYPES: dict[str, SectionType] = {
                                  "if there is one, instead of ending at a straight edge."),
             "fade_length": integer("Fade length (px)", 470, 80, 1200,
                                    help="How far the blend runs on a wide screen. Phones use about half."),
+            "background": select("Background", [("flat", "The hero color"),
+                                                ("gradient", "A gradient from the hero color into the accent"),
+                                                ("glow", "The hero color with soft light behind the text")], "flat",
+                                 help="The colors are the theme's hero and accent colors, under Design."),
+            "layout": select("Layout", [("stacked", "Centered, the screenshot under the text"),
+                                        ("side", "The text on the left, the screenshot beside it")], "stacked",
+                             help="Beside the text needs a screenshot; phones always stack."),
         },
     ),
     "features": SectionType(
@@ -421,6 +428,26 @@ SECTION_TYPES: dict[str, SectionType] = {
                                      "published. Leave empty to hide the button."),
         },
     ),
+    "docker": SectionType(
+        "Docker", "Container images, and a compose file or commands to copy.",
+        {
+            "eyebrow": text("Eyebrow", max=60),
+            "title": text("Title", max=160),
+            "lead": textarea("Introduction", max=600),
+            "images": items("Images", group("Image", {
+                "name": text("Image", max=120, help="As people pull it, such as hyprlab/flatout."),
+                "title": text("What it is", max=80),
+                "body": markdown("Text", max=1200),
+                "tags": text("Tags", max=200, help="Separated by spaces or commas, such as latest beta 2."),
+                "url": url("Link", help="Its page on Docker Hub, say."),
+            }), max=8, item_label="image", title_field="title"),
+            "code_title": text("Code box title", "docker-compose.yml", max=120),
+            "code": textarea("Code", max=8000, help="A compose file or commands, shown in a box with a copy button."),
+            "code_note": markdown("Under the code", max=2000),
+            "buttons": buttons(),
+            "tinted": boolean("Tinted background"),
+        },
+    ),
     "faq": SectionType(
         "Questions", "Questions and answers that open on a click.",
         {
@@ -548,6 +575,15 @@ def add_hover_color(doc: dict) -> bool:
         colors["hover"] = colors.get("background_alt") or base["hover"]
         changed = True
     return changed
+
+
+def add_docs(doc: dict) -> bool:
+    """Give a document made before sites had documentation its docs part,
+    off and empty. False when it has one already."""
+    if "docs" in doc:
+        return False
+    doc["docs"] = DOCS.default_value()
+    return True
 
 
 def mix_colors(a: str, b: str, share: float) -> str:
@@ -715,6 +751,34 @@ def upgrade_install(doc: dict) -> bool:
 
 # ———————————————————————————— The document ————————————————————————————
 
+DOC_BODY_HELP = ("Markdown: **bold**, *italic*, [links](/docs/another-guide), lists, tables, `code`, and fenced "
+                 "code blocks with a language (```yaml) for coloring. !!! note, !!! tip or !!! warning, then the "
+                 "text indented, makes a callout. Headings get anchors and fill the On this page list.")
+
+DOCS = group("Documentation", {
+    "enabled": boolean("Publish the documentation", False,
+                       help="Guides at /docs, with a sidebar, search and a list of each guide's headings."),
+    "title": text("Title", "Documentation", max=80),
+    "lead": textarea("Introduction", "Guides to installing, running and using {app_name}.", max=600),
+    "in_nav": boolean("Linked in the header", True),
+    "nav_label": text("Header and footer link", "Docs", max=40),
+    "in_footer": boolean("Linked in the footer", True),
+    "categories": items("Categories", group("Category", {
+        "name": text("Name", max=60),
+    }), [], max=20, item_label="category", title_field="name",
+        help="The sidebar's groups, in this order. Guides in a category not listed here follow them."),
+    "guides": items("Guides", group("Guide", {
+        "slug": text("Address", max=48, help="The guide lives at /docs/<address>, such as /docs/installation."),
+        "title": text("Title", max=160),
+        "category": text("Category", max=60, help="One of the categories above."),
+        "icon": icon("Icon", "book"),
+        "summary": textarea("Summary", max=300, help="Under the title, on the index's cards and in search results."),
+        "body": markdown("Text", max=100000, help=DOC_BODY_HELP),
+        "published": boolean("Published", True),
+    }), [], max=150, item_label="guide", title_field="title"),
+})
+
+
 DOCUMENT = group("Site", {
     # The Flatpak app ID and the remote name are repository settings, not
     # part of the site: Repository > App, PATCH /api/v1/repo/settings.
@@ -845,6 +909,7 @@ DOCUMENT = group("Site", {
         "in_footer": boolean("Linked in the footer", True),
         "in_nav": boolean("Linked in the header", False),
     }), max=40, item_label="page", title_field="title"),
+    "docs": DOCS,
     "theme": THEME,
 })
 
@@ -1119,6 +1184,16 @@ def validate(doc: Any, media_ok=lambda url, kind: True) -> dict:
             errors.append({"path": f"$.pages[{i}].slug", "message": f"/{slug} is used twice"})
         slugs.add(slug)
     out["pages"] = pages
+    guide_slugs = set()
+    for i, guide in enumerate(out["docs"]["guides"]):
+        slug, where = guide["slug"], f"$.docs.guides[{i}].slug"
+        if not SLUG_RE.match(slug):
+            errors.append({"path": where, "message": "lower-case letters, digits and dashes"})
+        elif slug == "search":
+            errors.append({"path": where, "message": "/docs/search is the docs' own search"})
+        elif slug in guide_slugs:
+            errors.append({"path": where, "message": f"/docs/{slug} is used twice"})
+        guide_slugs.add(slug)
     if errors:
         raise Invalid(errors)
     return out

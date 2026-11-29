@@ -90,13 +90,14 @@ def create_app(config_class=Config) -> Flask:
             return jsonify(error="You are signed out. Reload the page to sign in again."), 401
         return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
 
-    from . import admin, api, auth, cli, main, mcp, public, serve, setup
+    from . import admin, api, auth, cli, docs, main, mcp, public, serve, setup
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(setup.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(api.bp)
     app.register_blueprint(public.bp)
+    app.register_blueprint(docs.bp)
     app.register_blueprint(serve.bp)
     app.register_blueprint(mcp.bp)
     cli.register(app)
@@ -453,6 +454,19 @@ def _migrate(app: Flask) -> None:
             row.data = json.dumps(doc)
             db.session.commit()
             app.logger.info("migrated: the %s site's card hover border took a color of its own", name)
+
+    # Sites can have documentation (2.8.0). A site made before gets the
+    # empty, unpublished docs part; a document that has one is left alone.
+    from .site_schema import add_docs
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_docs(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site got an empty documentation part", name)
 
 
 def _start_worker(app: Flask) -> None:

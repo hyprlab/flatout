@@ -6,6 +6,17 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Documentation pages at `/docs`, written under Docs in the admin: guides by
+  category with a sidebar, search, a list of each guide's headings, callouts,
+  and code blocks with coloring and a copy button.
+- A Docker section for the homepage: a card per container image beside a
+  code box to copy.
+- The hero can have a gradient or a soft glow behind it, put its screenshot
+  beside the text, and set words of its headline in italic.
+- The image is also tagged with its major version, such as `:2`, which
+  follows every release that needs nothing done by hand.
+
 ## [2.7.0] — 2026-11-12
 
 ### Added

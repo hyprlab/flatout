@@ -79,8 +79,8 @@ Everything on the homepage is set in the admin; there is no template to edit.
   page for an address with nothing at it) and the homepage's sections. A
   section can be shown or hidden, moved, duplicated or deleted, and new ones
   added: hero, feature cards, screenshots, highlight band, text, install
-  guide, beta channel, what's new, questions, people, and a closing call to
-  action.
+  guide, beta channel, what's new, Docker, questions, people, and a closing
+  call to action.
 - **Design** sets every color, for light and dark separately: the switch at
   the top of Colors picks the mode being edited, and the preview follows it.
   It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
@@ -92,6 +92,8 @@ Everything on the homepage is set in the admin; there is no template to edit.
   `--accent`.
 - **Pages** are extra pages at their own address, such as `/privacy`,
   written in Markdown and linked from the header or the footer.
+- **Docs** holds the documentation: guides at `/docs/<address>`, described
+  under [Documentation](#documentation).
 - **Media** holds uploaded images and fonts. A file the site uses can't be
   deleted until the site stops using it.
 
@@ -108,7 +110,14 @@ Sections have finer controls where a layout calls for them:
 
 - **Hero**: the screenshot can lean back and straighten as the page scrolls,
   and the hero's color can fade into the page instead of ending at a straight
-  edge.
+  edge. The background can be the hero color, a gradient from it into the
+  accent, or the hero color with soft light behind the text; over the last
+  two, the header starts clear. With a screenshot, the layout can put the
+  text on the left and the screenshot beside it on a wide screen. Words set
+  `*like this*` in the headline are shown in italic.
+- **Docker**: a card for each container image (its name, what it is, a
+  line of text, its tags and a link to its page), beside a code box with a
+  title and a copy button for a compose file or commands.
 - **Screenshots**: in one row, each picture's width share sets its column;
   the row can join the section above it.
 - **Text**: a width, the buttons under the introduction or after the text,
@@ -148,6 +157,42 @@ the repository as What's new does, so it needs no editing. A new site has
 one at `/releases`; its address, title, text and links in the header and
 footer are set like any page's. What's new ends with a button to the first
 published one, labeled in the section's settings (empty hides it).
+
+### Documentation
+
+Under **Docs**, a site can publish guides at `/docs`, written in Markdown in
+the editor like everything else, with the same draft, preview, publishing
+and history. The switch at the top publishes them; until then `/docs` is
+not there for visitors, and the preview shows the draft.
+
+- **Settings** hold the title and introduction of `/docs`, whether the
+  header and the footer link to it and with what label, and the categories,
+  in the order the sidebar shows them.
+- **Guides** each have an address (`/docs/installation`), a title, a
+  category, an icon, a summary and their text, and can be held back
+  unpublished. Their order in the list is their order in the sidebar.
+
+`/docs` shows every guide as a card under its category. A guide's page has
+the sidebar of guides on the left, the guide with its reading time, the
+guides before and after it at the end, and on a wide screen a list of its
+headings on the right that marks the one being read. On a phone the sidebar
+opens from a Menu button. Search opens with `/` or Ctrl+K and finds guides
+by their titles, headings and text, linking to the heading that matches; it
+runs in the visitor's browser over `/docs/search.json`.
+
+In a guide's text:
+
+- Headings get anchors of their own; hovering one shows a `#` link to it.
+- A fenced code block that names its language (` ```yaml `, ` ```shell `,
+  `json`, `toml`, `ini`, `python`, `rust`, `javascript`) is lightly colored,
+  and every code block has a copy button.
+- `!!! note`, `!!! tip` or `!!! warning`, an optional title in quotes, and
+  the text indented under it make a callout.
+- Tables, and links to other guides as `/docs/<address>`, work as anywhere
+  else.
+
+The guides are part of the site document, so the API (`PATCH /api/v1/site`
+with a `docs` part) and the MCP server's `update_site` write them too.
 
 ### Who sees the site
 
@@ -728,6 +773,10 @@ docker compose pull && docker compose up -d
 
 Migrations run by themselves at startup. A MAJOR version (`2.0.0`) means an
 existing install needs something done by hand; the changelog says what.
+
+To take every release that needs nothing done by hand, and never a MAJOR
+one, set `IMAGE_TAG` to the major version, such as `2`: `hyprlab/flatout:2`
+always carries the newest 2.x release.
 
 ## Backups
 

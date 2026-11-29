@@ -404,6 +404,8 @@
   /* ——— The preview ——— */
   function previewUrl() {
     if (E.view && E.view.kind === "page") return "/admin/preview/" + encodeURIComponent(E.view.obj.slug);
+    if (E.view && E.view.kind === "guide") return "/admin/preview/docs/" + encodeURIComponent(E.view.obj.slug);
+    if (E.scope === "docs") return "/admin/preview/docs";
     return "/admin/preview";
   }
   function refreshPreview(scrollTarget) {
@@ -505,6 +507,11 @@
       var page = E.doc.pages.filter(function (p) { return parts[0] === "page" && p.slug === parts[1]; })[0];
       return show(page ? { kind: "page", obj: page } : { kind: "list" }, true);
     }
+    if (E.scope === "docs") {
+      if (parts[0] === "settings") return show({ kind: "docs" }, true);
+      var guide = E.doc.docs.guides.filter(function (g) { return parts[0] === "guide" && g.slug === parts[1]; })[0];
+      return show(guide ? { kind: "guide", obj: guide } : { kind: "list" }, true);
+    }
     if (parts[0] === "group" && E.doc[parts[1]]) return show({ kind: "group", key: parts[1] }, true);
     var sec = E.doc.sections.filter(function (s) { return parts[0] === "section" && s.id === parts[1]; })[0];
     show(sec ? { kind: "section", obj: sec } : { kind: "list" }, true);
@@ -513,10 +520,13 @@
     if (view.kind === "group") return "#group/" + view.key;
     if (view.kind === "section") return "#section/" + encodeURIComponent(view.obj.id);
     if (view.kind === "page") return "#page/" + encodeURIComponent(view.obj.slug);
+    if (view.kind === "guide") return "#guide/" + encodeURIComponent(view.obj.slug);
+    if (view.kind === "docs") return "#settings";
     return "";
   }
   function show(view, initial) {
     var previous = E.view;
+    var shownUrl = previewUrl();
     E.view = view;
     history.replaceState(null, "", location.pathname + hashFor(view));
     panel.innerHTML = "";
@@ -524,7 +534,8 @@
     if (view.kind === "list") renderList();
     else renderDetail();
     var pageChanged = (previous && previous.kind === "page") !== (view.kind === "page") ||
-                      (previous && view.kind === "page" && previous.obj !== view.obj);
+                      (previous && view.kind === "page" && previous.obj !== view.obj) ||
+                      previewUrl() !== shownUrl;
     var target = view.kind === "section" ? view.obj.id : view.kind === "group" ? ({ footer: "footer", nav: "top-of-page" }[view.key] || null) : null;
     if (initial || pageChanged || (view.kind === "group" && view.key === "install") ||
         (previous && previous.kind === "group" && previous.key === "install")) {
@@ -562,6 +573,7 @@
 
   function renderList() {
     if (E.scope === "pages") return renderPagesList();
+    if (E.scope === "docs") return renderDocsList();
     var wrap = el("div", { class: "ed-list" });
     wrap.appendChild(el("p", { class: "ed-label", text: "Every page" }));
     GROUPS.forEach(function (g) {
@@ -674,6 +686,51 @@
     show({ kind: "page", obj: page });
   }
 
+  /* ——— The documentation: its settings, then its guides ——— */
+  function renderDocsList() {
+    var d = E.doc.docs;
+    var wrap = el("div", { class: "ed-list" });
+    var on = el("input", { type: "checkbox", class: "switch", checked: d.enabled });
+    on.addEventListener("change", function () { d.enabled = on.checked; changed(); });
+    wrap.appendChild(el("label", { class: "check ed-shown" }, [on, el("span", { text: "Published at /docs" })]));
+    wrap.appendChild(listRow("Settings", "Title, introduction, links, categories", function () {
+      show({ kind: "docs" });
+    }));
+    wrap.appendChild(el("div", { class: "ed-label ed-label--row" }, [
+      el("span", { text: "Guides" }),
+      el("button", { type: "button", class: "btn btn--ghost btn--xs", onclick: addGuide }, [svg(ICON.plus), "Add"])
+    ]));
+    if (!d.guides.length) wrap.appendChild(el("p", { class: "hint", text: "No guides yet. Each guide has its own address under /docs, and the sidebar lists them by category." }));
+    d.guides.forEach(function (g, i) {
+      var about = "/docs/" + g.slug + (g.category ? " · " + g.category : "") + (g.published ? "" : " · not published");
+      var up = iconBtn("up", "Move up", function () { moveGuide(i, -1); });
+      var down = iconBtn("down", "Move down", function () { moveGuide(i, 1); });
+      up.disabled = i === 0;
+      down.disabled = i === d.guides.length - 1;
+      wrap.appendChild(listRow(g.title || "Untitled", about, function () { show({ kind: "guide", obj: g }); },
+                               { after: [up, down] }));
+    });
+    panel.appendChild(wrap);
+  }
+  function moveGuide(i, by) {
+    var list = E.doc.docs.guides, moved = list.splice(i, 1)[0];
+    list.splice(i + by, 0, moved);
+    changed();
+    show({ kind: "list" });
+  }
+  function addGuide() {
+    var list = E.doc.docs.guides;
+    var slugs = list.map(function (g) { return g.slug; });
+    var slug = "new-guide", n = 2;
+    while (slugs.indexOf(slug) !== -1) { slug = "new-guide-" + n; n++; }
+    var last = list[list.length - 1];
+    var guide = defaultFor(S.document.fields.docs.fields.guides.item);
+    Object.assign(guide, { slug: slug, title: "New guide", category: last ? last.category : "", published: false });
+    list.push(guide);
+    changed();
+    show({ kind: "guide", obj: guide });
+  }
+
   /* ——— A part's form ——— */
   function renderDetail() {
     var v = E.view, title, fields, path, actions = [];
@@ -710,6 +767,28 @@
           E.doc.sections.splice(at, 0, removed);
           changed();
           show({ kind: "section", obj: removed });
+        });
+      }, "iconbtn--danger"));
+    } else if (v.kind === "docs") {
+      title = "Documentation";
+      fields = Object.assign({}, S.document.fields.docs.fields);
+      delete fields.guides;
+      delete fields.enabled;
+      path = ["docs"];
+    } else if (v.kind === "guide") {
+      var gidx = E.doc.docs.guides.indexOf(v.obj);
+      title = "Guide";
+      fields = S.document.fields.docs.fields.guides.item.fields;
+      path = ["docs", "guides", gidx];
+      actions.push(iconBtn("trash", "Delete this guide", function () {
+        var at = E.doc.docs.guides.indexOf(v.obj);
+        var removed = E.doc.docs.guides.splice(at, 1)[0];
+        changed();
+        show({ kind: "list" });
+        F.toast("Guide deleted", "Undo", function () {
+          E.doc.docs.guides.splice(at, 0, removed);
+          changed();
+          show({ kind: "guide", obj: removed });
         });
       }, "iconbtn--danger"));
     } else if (v.kind === "page") {
@@ -835,7 +914,9 @@
       case "markdown": {
         var ta = el("textarea", { rows: f.type === "markdown" ? 5 : 3, maxlength: f.max || null, class: f.type === "markdown" ? "ed-md" : null });
         ta.value = value || "";
-        var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 520) + "px"; };
+        // A page's or a guide's whole text gets room to be written at length.
+        var tallest = f.max >= 50000 ? 1100 : 520;
+        var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, tallest) + "px"; };
         ta.addEventListener("input", function () { set(ta.value); grow(); });
         setTimeout(grow, 0);
         return wrapField(f, path, ta);

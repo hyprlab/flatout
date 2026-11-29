@@ -239,6 +239,12 @@ class Renderer:
         parts = [p for p in re.split(r"(?=<h[23][ >])", html) if p.strip()]
         return [Markup(p) for p in parts]
 
+    def emphasis(self, text: str) -> Markup:
+        """A headline with its *emphasis* set apart, and nothing else of
+        Markdown: the text is escaped, then *these words* become <em>."""
+        safe = str(escape(self._fill(text or "")))
+        return Markup(re.sub(r"\*([^*\n]+)\*", r"<em>\1</em>", safe))
+
     def md_inline(self, text: str) -> Markup:
         """Markdown for a single line: the paragraph wrapper comes off."""
         html = str(self.md(text)).strip()
@@ -330,6 +336,10 @@ class Renderer:
 
     def pages(self, where: str) -> list[dict]:
         return [p for p in self.doc["pages"] if p["published"] and p.get(where)]
+
+    def docs_link(self, where: str) -> dict | None:
+        from .docs import nav_link
+        return nav_link(self, where)
 
     @property
     def icon_url(self) -> str:
