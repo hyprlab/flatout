@@ -4,17 +4,17 @@
 
 <h1 align="center">Flatout</h1>
 
-<p align="center"><strong>A self-hosted Flatpak, AppImage, DEB, RPM and macOS repo builder</strong></p>
+<p align="center"><strong>A self-hosted Flatpak, AppImage, DEB, RPM, macOS and Windows repo builder</strong></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0 license"></a>
   <img src="https://img.shields.io/badge/docker-one%20container%2C%20one%20volume-blue" alt="Docker, one container, one volume">
 </p>
 
-Flatout publishes a Linux app, and its Mac version, from one Docker container.
-It runs signed Flatpak, dnf and apt repositories for your bundles, RPMs and
-DEBs. It serves AppImages that update themselves from your site, and a Sparkle
-appcast for the Mac app. It also gives the app a homepage that you edit in the
+Flatout publishes a Linux app, and its Mac and Windows versions, from one Docker
+container. It runs signed Flatpak, dnf and apt repositories for your bundles,
+RPMs and DEBs. It serves AppImages that update themselves from your site, a
+Sparkle appcast for the Mac app and a WinSparkle appcast for the Windows app. It also gives the app a homepage that you edit in the
 browser or turn off. Upload a file and the update reaches every
 install. Scripts and AI agents can do all of it through an API and an MCP server.
 
@@ -41,6 +41,9 @@ install. Scripts and AI agents can do all of it through an API and an MCP server
 - **macOS.** A `.dmg`, `.pkg` or zipped `.app` is signed with the site's
   Sparkle key and listed in its appcast, so the app updates itself with
   Sparkle. Flatout reads the build number from the app.
+- **Windows.** An `.exe` or `.msi` is signed with the same key and listed in a
+  WinSparkle appcast, so the app updates itself with WinSparkle. Flatout reads
+  the version and processor from the file.
 - **Other downloads.** Any other file such as a tarball is offered as a download
   at an address that stays the same.
 - **One place to upload.** Drop every file of a version on the Releases page.

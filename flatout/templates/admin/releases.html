@@ -16,7 +16,8 @@
           <span class="hint">A <code>.flatpak</code> bundle goes into the Flatpak repository, an <code>.rpm</code>
             into the dnf repository and a <code>.deb</code> into the apt repository, all signed. An AppImage is set
             to update from this site. A Mac app (<code>.dmg</code>, <code>.pkg</code>, or a <code>.zip</code> with
-            the <code>.app</code>) is signed for Sparkle and listed in its appcast. Anything else, such as a tarball,
+            the <code>.app</code>) is signed for Sparkle and listed in its appcast; a Windows app (<code>.exe</code>
+            or <code>.msi</code>) is signed for WinSparkle and listed in its own. Anything else, such as a tarball,
             is offered as a download. Choose every file of a version at once.</span>
         </label>
         <ul class="upload-files" id="upload-list" aria-live="polite" hidden></ul>
@@ -34,12 +35,13 @@
         <label class="field"><span class="field-label">Release notes (Markdown)</span>
           <textarea id="upload-notes" rows="4" placeholder="What changed, from the user's side."></textarea></label>
         <details class="term-like">
-          <summary>One AppImage or other file: a fixed name</summary>
+          <summary>One AppImage, Windows app or other file: a fixed name</summary>
           <label class="field"><span class="field-label">Download name</span>
             <input id="upload-filename" maxlength="200" spellcheck="false" placeholder="App-x86_64.AppImage"></label>
           <p class="hint">With a fixed name, each upload replaces the last at the same address. An AppImage's name is
             its file's name without the version unless you give one; installed copies check that address for
-            updates. Bundles and packages take their name from inside the file.</p>
+            updates. A Windows app's is the same, with its architecture. Bundles and packages take their name
+            from inside the file.</p>
         </details>
         <details class="term-like">
           <summary>A Mac app whose build number can't be read</summary>
@@ -84,7 +86,8 @@
     <h3 class="panel-title">Package repositories and updates</h3>
     <p class="hint">What people run once; their system's own updates bring every version after. The install
       dialog on the site shows the same commands. An AppImage carries the address it checks for updates inside
-      it; a Mac app names its Sparkle appcast in its Info.plist.</p>
+      it; a Mac app names its Sparkle appcast in its Info.plist, a Windows app its WinSparkle appcast in its
+      resource file.</p>
     <div id="pkg-commands"></div>
     <dl class="addresses" id="pkg-addresses"></dl>
   </section>
@@ -94,7 +97,7 @@
     <form id="pkg-kept-form" class="stack" autocomplete="off">
       <label class="field field--narrow"><span class="field-label">Versions of each package kept, per channel</span>
         <input id="pkg-kept" type="number" min="1" max="50"></label>
-      <p class="hint">For RPM and Debian packages, AppImages, Mac apps and other files. The newest is the one installed; the
+      <p class="hint">For RPM and Debian packages, AppImages, Mac and Windows apps and other files. The newest is the one installed; the
         ones before it stay for a downgrade. Older versions are deleted. Flatpak builds kept for rollback are set
         under App.</p>
       <p class="form-error" id="pkg-kept-error" hidden></p>

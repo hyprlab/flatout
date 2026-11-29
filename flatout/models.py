@@ -214,17 +214,18 @@ class Package(db.Model):
     __table_args__ = (db.Index("ix_packages_head", "format", "channel", "status"),)
 
     id = db.Column(db.Integer, primary_key=True)
-    format = db.Column(db.String(8), default="", nullable=False)       # rpm | deb | appimage | macos | file
+    format = db.Column(db.String(8), default="", nullable=False)       # rpm | deb | appimage | macos | windows | file
     channel = db.Column(db.String(20), nullable=False)                  # stable | beta
     name = db.Column(db.String(255), default="", nullable=False)        # the package's name, or a file's download name
     version = db.Column(db.String(120), default="", nullable=False)     # shown on the site: 1.4.0
     evr = db.Column(db.String(255), default="", nullable=False)         # compared: [epoch:]version-release; a Mac app's CFBundleVersion
     arch = db.Column(db.String(20), default="", nullable=False)         # x86_64, noarch, amd64, all; universal, arm64 on a Mac; may be empty for a file
     min_os = db.Column(db.String(20), default="", nullable=False)       # a Mac app's LSMinimumSystemVersion
-    signature = db.Column(db.String(120), default="", nullable=False)   # a Mac build's Sparkle (EdDSA) signature
+    signature = db.Column(db.String(120), default="", nullable=False)   # a Mac or Windows build's (Win)Sparkle EdDSA signature
     summary = db.Column(db.String(500), default="", nullable=False)
     control = db.Column(db.Text, default="", nullable=False)            # a Debian package's control paragraph, for the index;
-                                                                        # "package" for a Mac installer Sparkle runs
+                                                                        # "package" for a Mac installer Sparkle runs;
+                                                                        # exe or msi for a Windows app
     notes = db.Column(db.Text, default="", nullable=False)              # Markdown
     status = db.Column(db.String(12), default="queued", nullable=False, index=True)
     path = db.Column(db.String(400))                                    # under DATA_DIR/packages

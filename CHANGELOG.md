@@ -16,6 +16,9 @@ All notable changes to Flatout are documented here. The format follows
   beside the text, and set words of its headline in italic.
 - The image is also tagged with its major version, such as `:2`, which
   follows every release that needs nothing done by hand.
+- Windows apps: upload an `.exe` or `.msi` under Releases and it is offered in
+  the install dialog, with a WinSparkle appcast the app updates itself from.
+  The version and processor are read from the file.
 
 ## [2.7.0] — 2026-11-12
 

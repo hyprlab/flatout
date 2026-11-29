@@ -891,6 +891,10 @@ def _package_json(p, with_log: bool = False, job=_LOOK_UP) -> dict:
         # macOS it runs on, and the signature the appcast gives.
         "sparkle": {"build": p.evr or None, "minimum_system_version": p.min_os or None,
                     "ed_signature": p.signature or None} if p.format == "macos" else None,
+        # A Windows app: an .exe or an .msi, the Windows its appcast item is
+        # for (sparkle:os), and the signature WinSparkle checks.
+        "winsparkle": {"kind": p.control or None, "os": packages.windows.OS.get(p.arch) if p.arch else None,
+                       "ed_signature": p.signature or None} if p.format == "windows" else None,
         "error": p.error or None, "created_by": p.created_by,
         "created_at": p.created_at.isoformat() + "Z",
         "published_at": p.published_at.isoformat() + "Z" if p.published_at else None,
@@ -901,14 +905,14 @@ def _package_json(p, with_log: bool = False, job=_LOOK_UP) -> dict:
 def _format_filter(value) -> str:
     from .packages import FORMATS
     if value not in FORMATS:
-        raise ApiError(400, "format is rpm, deb, appimage, macos or file.")
+        raise ApiError(400, "format is rpm, deb, appimage, macos, windows or file.")
     return value
 
 
 @bp.route("/packages")
 @needs("read")
 def packages_list():
-    """Packages and files, newest first. Filter with ?format=rpm|deb|appimage|macos|file,
+    """Packages and files, newest first. Filter with ?format=rpm|deb|appimage|macos|windows|file,
     ?channel= and ?status=."""
     from .models import Package
     query = Package.query
@@ -949,7 +953,10 @@ def packages_create():
     A Mac app (.dmg, .pkg, or a .zip or tarball holding an .app) is signed
     for Sparkle and offered in the appcast; its build number and lowest
     macOS come from its Info.plist, or from "build" (CFBundleVersion) and
-    "minimum_system_version" when given. Anything else becomes a download,
+    "minimum_system_version" when given. A Windows app (.exe or .msi) is
+    signed for WinSparkle and offered in its appcast; its version and
+    processor come from the file unless "version" and "arch" are given.
+    Anything else becomes a download,
     named by "name" (default: the file's own name). All take an optional
     "version" and "arch". Or JSON with "upload" (an id from POST /uploads,
     with "filename") or "url", and the same fields. Answers 202 at once; a
@@ -1004,7 +1011,7 @@ def packages_create():
         # can't publish now, rather than queue a job bound to fail.
         stored = packages.root() / pkg.path
         fmt = packages.sniff(stored, original)
-        problem = packages.not_ready(fmt) if fmt != "flatpak" else \
+        problem = packages.not_ready(fmt, stored, original) if fmt != "flatpak" else \
             "This is a Flatpak bundle. Upload it as a release instead (POST /releases)."
         if problem:
             stored.unlink(missing_ok=True)
@@ -1296,8 +1303,8 @@ REPO_SETTINGS = {
     "public_url": "The site's public address, such as https://app.example.org",
     "runtime_repo": "Where installs fetch the runtime from (a .flatpakrepo address)",
     "prune_depth": "How many past builds of each channel to keep for rollback (1-100)",
-    "packages_kept": "How many versions of each RPM, Debian package, Mac app or file to keep per channel, "
-                     "for a downgrade (1-50)",
+    "packages_kept": "How many versions of each RPM, Debian package, Mac or Windows app or file to keep per "
+                     "channel, for a downgrade (1-50)",
 }
 
 
@@ -1324,6 +1331,8 @@ def _repo_json() -> dict:
         "packages": {**info["packages"], "tools": packages.tools()},
         # Mac apps: the key Sparkle checks updates against, and the feeds.
         "sparkle": sparkle.info(site.base_url()),
+        # Windows apps: the same key, WinSparkle's feeds, and the app's lines.
+        "winsparkle": packages.windows.info(site.base_url()),
         # What is set; empty means the default described in REPO_SETTINGS.
         "settings": {
             "app_id": get_setting("app_id") or "",
@@ -1468,9 +1477,10 @@ def repo_key_secret():
 @needs("releases")
 def sparkle_key():
     """{"action": "generate"} or {"action": "import", "key": "…"}, the key
-    as Sparkle's generate_keys -x exports it. Mac apps check every update
-    against the public half, so replacing a key needs "replace": true; the
-    builds already published are signed again with the new one."""
+    as Sparkle's generate_keys -x exports it. Mac apps, and Windows apps
+    with WinSparkle, check every update against the public half, so
+    replacing a key needs "replace": true; the builds already published are
+    signed again with the new one."""
     from . import jobs, sparkle
     from .models import Package
     from .repo import RepoError
@@ -1492,7 +1502,7 @@ def sparkle_key():
     else:
         raise ApiError(400, 'action is "generate" or "import".')
     job = None
-    if Package.query.filter(Package.format == "macos", Package.status.in_(("live", "superseded"))).first():
+    if Package.query.filter(Package.format.in_(sparkle.SIGNED), Package.status.in_(("live", "superseded"))).first():
         db.session.commit()
         job = jobs.enqueue("sparkle-sign", None, {}, g.actor)
     return jsonify(sparkle=sparkle.info(site.base_url()), job=_job_json(job) if job else None)

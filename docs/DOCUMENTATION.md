@@ -140,7 +140,8 @@ Sections have finer controls where a layout calls for them:
   asset. Each format lists the machines it is built for, and each file has a
   download button per machine, named after the file, with its version and
   size. The macOS fold takes a Mac icon of its own, which the dialog shows
-  above the Mac app's instructions.
+  above the Mac app's instructions. The Windows fold has a line of its own,
+  Which one?, shown when there is both an `.exe` and an `.msi`.
 
 In Markdown, `{: .center}`, `{: .left}` or `{: .note}` on the line after a
 paragraph or list aligns it or sets it in small print, and `{#name}` after a
@@ -332,12 +333,12 @@ domain; until then Flatout uses the address each request arrives on.
 
 Beside the Flatpak repository, Flatout keeps a dnf repository for RPMs, an apt
 repository for Debian packages, AppImages that update from the site, Mac apps
-with a Sparkle appcast, and a place for any other file people download, such
-as a tarball. Each has a stable and a beta channel, like releases. Installs
+with a Sparkle appcast, Windows apps with a WinSparkle appcast, and a place for
+any other file people download, such as a tarball. Each has a stable and a beta channel, like releases. Installs
 that add the dnf or apt repository get every later version through their
 system's own updates: `dnf upgrade`, `apt upgrade`, GNOME Software or KDE
 Discover. An AppImage gets them through Gear Lever, AppImageLauncher or
-AppImageUpdate, and a Mac app through Sparkle.
+AppImageUpdate, a Mac app through Sparkle and a Windows app through WinSparkle.
 
 Upload under Releases, beside the bundles, or from CI (below). What a file
 is comes from its first bytes:
@@ -355,6 +356,8 @@ is comes from its first bytes:
 - **A Mac app**, a `.dmg`, a `.pkg`, or a `.zip` or tarball with the `.app`
   inside, is signed for Sparkle and listed in the appcast (see
   [Mac apps](#mac-apps)).
+- **A Windows app**, an `.exe` or an `.msi`, is signed with the same key and
+  listed in the WinSparkle appcast (see [Windows apps](#windows-apps)).
 - **Anything else** is offered as a download, under its own name or a
   download name you give it. Its version comes from that name (or type one).
   A later upload under the same name replaces it at the same address.
@@ -368,12 +371,15 @@ is comes from its first bytes:
 | `/deb/` | The apt archive: `dists/<channel>/` and `pool/<channel>/` |
 | `/deb/<remote>.gpg` | The signing key, for a `Signed-By` of your own |
 | `/download/<name>-<arch>.rpm`, `.deb` | The newest package (`<name>-beta-<arch>` for the beta) |
-| `/download/<file>`, `/download/beta/<file>` | The newest AppImage or other file |
+| `/download/<file>`, `/download/beta/<file>` | The newest AppImage, Mac or Windows app, or other file |
 | `/download/<file>.zsync`, `/download/beta/<file>.zsync` | The newest AppImage's zsync file, which installed copies check for updates |
 | `/appimage/<id>/<file>` | One version of an AppImage, and its own `.zsync` beside it |
 | `/sparkle/appcast.xml` | The Sparkle appcast for the stable channel, which a Mac app checks |
 | `/sparkle/appcast-beta.xml` | The Sparkle appcast with the stable and beta channels together (only the betas, for a beta that is an app of its own) |
 | `/macos/<id>/<file>` | One build of a Mac app, which the appcast names |
+| `/winsparkle/appcast.xml` | The WinSparkle appcast for the stable channel, which a Windows app checks |
+| `/winsparkle/appcast-beta.xml` | The WinSparkle appcast with the stable and beta channels together |
+| `/windows/<id>/<file>` | One build of a Windows app, which the appcast names |
 
 `<remote>` is the remote name under Repository > App. Adding the repository is
 one command, then the package installs by name:
@@ -413,8 +419,8 @@ fixed version instead.
 
 **Promote to stable** copies the newest beta of every package and file to
 stable, the same file, without uploading it again. An AppImage is the one
-exception: its copy is told to update from stable instead of beta. A Mac app
-is copied as it is, signature and all.
+exception: its copy is told to update from stable instead of beta. A Mac or
+Windows app is copied as it is, signature and all.
 
 Changing the signing key signs every RPM and every index again with the new
 one. Installs that added the repository have to fetch the new key, as with
@@ -469,7 +475,7 @@ appcast from what is published and signs every upload, so publishing a version
 is uploading it.
 
 The app needs two lines in its `Info.plist`, which Repository > Signing and
-addresses shows ready to copy under Sparkle key for Mac apps:
+addresses shows ready to copy under Sparkle key for Mac and Windows apps:
 
 ```xml
 <key>SUFeedURL</key>
@@ -524,6 +530,65 @@ history.
 **Withdraw** takes a build out of the appcast and deletes it. Sparkle never
 moves to an older build, so Macs that installed it keep it until a newer one
 is published.
+
+### Windows apps
+
+A Windows app updates itself with [WinSparkle](https://winsparkle.org), which
+reads the same kind of appcast as Sparkle and checks the same kind of
+signature. Flatout signs each Windows upload with the Sparkle key, the one
+under Repository > Signing and addresses, and writes a WinSparkle appcast of
+its own from what is published.
+
+The app needs the appcast's address and the public key, in its resource file
+(`.rc`), which Signing and addresses shows ready to copy:
+
+```
+FeedURL   APPCAST  {"https://app.example.org/winsparkle/appcast.xml"}
+EdDSAPub  EDDSA    {"…"}
+```
+
+Or in code, before WinSparkle starts:
+
+```c
+win_sparkle_set_appcast_url("https://app.example.org/winsparkle/appcast.xml");
+win_sparkle_set_eddsa_public_key("…");
+win_sparkle_init();
+```
+
+Upload an installer `.exe` (Inno Setup, NSIS, WiX's bundles and others) or a
+Windows Installer `.msi`, or both. Flatout reads the version from the
+program's version resource (`ProductVersion`, else `FileVersion`) or the
+package's `ProductVersion`, and the processor from the program's header or
+the package's platform (`x64`, `Arm64`, `Intel`). A version or architecture
+given with the upload wins, then what the file says, then the file's name.
+msitools, which the Docker image has, reads an `.msi`; a program needs
+nothing.
+
+WinSparkle compares that version with the one the running app reports, its
+own `FileVersion` unless it calls `win_sparkle_set_app_details`, by Sparkle's
+rules (`1.10` after `1.9`, and `1.4.0.0` after `1.4.0`). Upload with the
+version written the way the app writes its own, or give it with the upload.
+A version already on the channel is refused.
+
+The appcast marks each build for one kind of Windows: `windows-x64`,
+`windows-arm64` or `windows-x86`, and WinSparkle takes the newest build for
+its own. That is the app's processor, not the installer's. Inno Setup and NSIS
+make 32-bit installers whatever they install, so put `x64` or `arm64` in the
+file's name, or give the architecture with the upload, for a 64-bit app. An
+`.msi` is run with `/passive`, which shows its progress and asks nothing. If
+the same version is uploaded as an `.exe` and an `.msi`, the appcast offers
+the `.exe`.
+
+The download name is the file's name without the version and with the
+architecture, `MyApp-Setup-1.2.0.exe` becoming `MyApp-Setup-x86_64.exe`. The
+site's install dialog offers every file, chosen first for visitors on
+Windows, and says which to pick when there is both an `.exe` and an `.msi`.
+The stable appcast lists the stable channel only and the beta appcast both,
+as with Mac apps.
+
+**Withdraw** takes a build out of the appcast and deletes it. WinSparkle
+never moves to an older version, so installs that have it keep it until a
+newer one is published.
 
 ## Publishing from CI or an agent
 
@@ -599,6 +664,15 @@ So does a Mac app. Flatout reads its build number from the app; send `build`
 ```sh
 curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
   -F file=@MyApp-1.2.0.dmg -F channel=stable \
+  https://app.example.org/api/v1/packages
+```
+
+And a Windows app, with `version` and `arch` only when the file doesn't say
+them, or says them another way than the app:
+
+```sh
+curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
+  -F file=@MyApp-Setup-1.2.0.exe -F channel=stable -F arch=x86_64 \
   https://app.example.org/api/v1/packages
 ```
 
@@ -682,10 +756,11 @@ repository added fetches its index (`repomd.xml`, `InRelease`) when it
 checks for updates, which dnf does daily with the `.repo` file Flatout
 writes and apt does daily on most systems, so Installs by format shows the
 installs checking each repository today and on the busiest day of the week.
-An AppImage fetches its zsync file when its updater checks, and a Mac app its
-Sparkle appcast, once a day by default, which count the same way. Each package
-and file also counts its downloads, by dnf, apt, AppImage updaters and Sparkle
-or from the site, in the releases view below the chart.
+An AppImage fetches its zsync file when its updater checks, a Mac app its
+Sparkle appcast and a Windows app its WinSparkle appcast, once a day by
+default, which count the same way. Each package and file also counts its
+downloads, by dnf, apt, AppImage updaters, Sparkle and WinSparkle or from the
+site, in the releases view below the chart.
 
 `GET /api/v1/stats` returns the same, for scripts and agents.
 

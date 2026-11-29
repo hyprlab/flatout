@@ -145,11 +145,12 @@ def import_key(text: str) -> str:
     return _store(seed)
 
 
-def ensure_key(log: list) -> None:
+def ensure_key(log: list, where: str = "the app's Info.plist as SUPublicEDKey") -> None:
+    """The key, made now if there is none; ``where`` is where the app takes its public half."""
     if not has_key():
-        log.append("Made a Sparkle signing key. Put its public key in the app's Info.plist as SUPublicEDKey "
+        log.append(f"Made a Sparkle signing key. Put its public key in {where} "
                    "(Repository > Signing and addresses has it), or import the key the app already trusts there; "
-                   "every Mac build published is then signed again with that one.")
+                   "every Mac and Windows build published is then signed again with that one.")
         generate()
 
 
@@ -649,12 +650,35 @@ def _notes(pkg) -> str:
 
 def appcast(channel: str, base: str) -> str:
     """The feed for a channel, written from what is published now."""
+    return render_feed(channel, base, items(("stable", "beta") if channel == "beta" else ("stable",)),
+                       lambda pkg: _mac_item(pkg, base))
+
+
+def _mac_item(pkg, base: str) -> tuple[list, dict]:
+    """A Mac build's own lines in the feed, and its enclosure."""
+    filename = Path(pkg.path).name
+    lines = []
+    if pkg.min_os:
+        lines.append(f"<sparkle:minimumSystemVersion>{escape(pkg.min_os)}</sparkle:minimumSystemVersion>")
+    if pkg.arch == "arm64":
+        lines.append("<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>")
+    attrs = {"url": f"{base}/macos/{pkg.id}/{filename}", "type": "application/octet-stream"}
+    if kind_of(filename) == "pkg" or pkg.control == "package":
+        attrs["sparkle:installationType"] = "package"
+    return lines, attrs
+
+
+def render_feed(channel: str, base: str, rows: list, item) -> str:
+    """An appcast: the channel, then an item per build, newest first.
+    ``item(pkg)`` gives a build's own lines and its enclosure's address,
+    type and other attributes; the version, notes, length and signature are
+    the same for Sparkle and WinSparkle (windows.py)."""
     from . import site
     renderer = site.Renderer(site.get("live"))
     title = renderer.fill(renderer.doc["app"]["name"]) or "Flatout"
     from .releases import release_notes
     # The release notes page lists Flatpak releases; with none, it has
-    # nothing to show a Mac.
+    # nothing to show an app.
     notes_page = renderer.release_notes_url() if release_notes() else ""
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
@@ -665,18 +689,14 @@ def appcast(channel: str, base: str) -> str:
         f"<description>{escape('Updates for ' + title)}</description>",
         "<language>en</language>",
     ]
-    for pkg in items(("stable", "beta") if channel == "beta" else ("stable",)):
-        filename = Path(pkg.path).name
+    for pkg in rows:
+        own, enclosure = item(pkg)
         when = (pkg.published_at or pkg.created_at).replace(tzinfo=timezone.utc)
         lines += ["<item>",
                   f"<title>{escape(f'{title} {pkg.version}')}</title>",
                   f"<pubDate>{format_datetime(when)}</pubDate>",
                   f"<sparkle:version>{escape(pkg.evr)}</sparkle:version>",
-                  f"<sparkle:shortVersionString>{escape(pkg.version)}</sparkle:shortVersionString>"]
-        if pkg.min_os:
-            lines.append(f"<sparkle:minimumSystemVersion>{escape(pkg.min_os)}</sparkle:minimumSystemVersion>")
-        if pkg.arch == "arm64":
-            lines.append("<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>")
+                  f"<sparkle:shortVersionString>{escape(pkg.version)}</sparkle:shortVersionString>", *own]
         if notes_page:
             lines.append(f"<sparkle:fullReleaseNotesLink>{escape(base + notes_page)}</sparkle:fullReleaseNotesLink>")
         notes = _notes(pkg)
@@ -684,10 +704,8 @@ def appcast(channel: str, base: str) -> str:
             # HTML, which Sparkle shows above its Install button. Escaped
             # rather than in CDATA, so nothing in the notes can end it.
             lines.append(f"<description>{escape(str(renderer.md(notes)))}</description>")
-        attrs = {"url": f"{base}/macos/{pkg.id}/{filename}", "length": str(pkg.size or 0),
-                 "type": "application/octet-stream", "sparkle:edSignature": pkg.signature or ""}
-        if kind_of(filename) == "pkg" or pkg.control == "package":
-            attrs["sparkle:installationType"] = "package"
+        attrs = {"url": enclosure.pop("url"), "length": str(pkg.size or 0), "type": enclosure.pop("type"),
+                 "sparkle:edSignature": pkg.signature or "", **enclosure}
         lines.append("<enclosure " + " ".join(f"{k}={quoteattr(v)}" for k, v in attrs.items()) + "/>")
         lines.append("</item>")
     lines += ["</channel>", "</rss>"]
@@ -706,16 +724,21 @@ def info(base: str) -> dict:
             "info_plist": plist or None, "reads_disk_images": seven_zip() is not None}
 
 
+SIGNED = ("macos", "windows")   # the formats signed with this key: Sparkle's and WinSparkle's
+
+
 def sign_all(log: list) -> int:
-    """Sign every published Mac build again, after the key changed."""
+    """Sign every published Mac and Windows build again, after the key changed."""
     from . import packages
     from .models import Package, db
-    count = 0
-    for pkg in Package.query.filter(Package.format == "macos", Package.status.in_(("live", "superseded"))).all():
+    counts = dict.fromkeys(SIGNED, 0)
+    for pkg in Package.query.filter(Package.format.in_(SIGNED), Package.status.in_(("live", "superseded"))).all():
         path = packages.root() / (pkg.path or "")
         if pkg.path and path.exists():
             pkg.signature = sign(path)
-            count += 1
+            counts[pkg.format] += 1
     db.session.commit()
-    log.append(f"Signed {count} Mac build{'s' if count != 1 else ''} with the Sparkle key.")
-    return count
+    mac, win = counts["macos"], counts["windows"]
+    what = [f"{n} {kind} build{'s' if n != 1 else ''}" for n, kind in ((mac, "Mac"), (win, "Windows")) if n]
+    log.append(f"Signed {' and '.join(what) or '0 Mac builds'} with the Sparkle key.")
+    return mac + win

@@ -294,7 +294,7 @@
   // /releases and everything else to /packages.
   var releasesPage = document.getElementById("releases-page");
   if (releasesPage) {
-    var FORMAT = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", file: "File" };
+    var FORMAT = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
     var rows = document.getElementById("release-rows");
     var tiles = document.getElementById("channel-tiles");
     var pollTimer = null;
@@ -394,6 +394,7 @@
       if (has("rpm") || has("deb")) out.push("Installed packages keep this version until a newer one is published, since dnf and apt don't go back on their own; new installs get the one before.");
       if (has("appimage")) out.push("AppImages go back to the version before when they next check for updates.");
       if (has("macos")) out.push("Macs keep this version until a newer build is published, since Sparkle doesn't go back; new downloads get the one before.");
+      if (has("windows")) out.push("Windows installs keep this version until a newer one is published, since WinSparkle doesn't go back; new downloads get the one before.");
       if (has("file")) out.push("Its downloads stop being offered.");
       if (!live.length) out.push("It isn't live, so nothing installed changes.");
       return out.join(" ");
@@ -444,7 +445,7 @@
         var s = p[f[0]][channel];
         if (s) lines.push({ name: f[1], version: s.version, arches: s.arches, at: s.published_at });
       });
-      [["appimage", "AppImage"], ["macos", "macOS"], ["files", "Files"]].forEach(function (f) {
+      [["appimage", "AppImage"], ["macos", "macOS"], ["windows", "Windows"], ["files", "Files"]].forEach(function (f) {
         var list = p[f[0]][channel];
         if (!list.length) return;
         var newest = list.reduce(function (a, b) { return a.published_at > b.published_at ? a : b; });
@@ -472,7 +473,7 @@
       var p = repoInfo.packages;
       var urls = [];
       if (repoInfo.beta) urls.push("/api/v1/releases/promote");
-      if (p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.files.beta.length) urls.push("/api/v1/packages/promote");
+      if (p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length) urls.push("/api/v1/packages/promote");
       // One after the other. Each kind promotes on its own; one with
       // nothing new for stable says so, which only matters when none had.
       var errors = [];
@@ -597,7 +598,9 @@
              ["Sparkle signature", r.sparkle.ed_signature], ["Download", r.file.url], ["Published", when(r.published_at)]]
           : [["Type", FORMAT[r.format]], ["Status", STATUS[r.status] || r.status], ["Version", r.evr],
              ["Architecture", r.arch], ["Summary", r.summary], ["SHA-256", r.file.sha256],
-             ["Download", r.file.url], ["Updates from", r.file.zsync_url], ["Published", when(r.published_at)]];
+             ["Download", r.file.url], ["Updates from", r.file.zsync_url],
+             ["Appcast item for", r.winsparkle && r.winsparkle.os], ["WinSparkle signature", r.winsparkle && r.winsparkle.ed_signature],
+             ["Published", when(r.published_at)]];
         pairs.forEach(function (p) {
           if (!p[1]) return;
           facts.appendChild(el("dt", { text: p[0] }));
@@ -669,6 +672,9 @@
       // What a Mac app's Info.plist names as SUFeedURL.
       if (p.macos.stable.length) pairs.push(["Sparkle appcast", p.macos.appcast_url]);
       if (p.macos.beta.length) pairs.push(["Sparkle appcast, beta", p.macos.beta_appcast_url]);
+      // And what a Windows app gives WinSparkle as its FeedURL.
+      if (p.windows.stable.length) pairs.push(["WinSparkle appcast", p.windows.appcast_url]);
+      if (p.windows.beta.length) pairs.push(["WinSparkle appcast, beta", p.windows.beta_appcast_url]);
       pairs.forEach(function (pair) {
         dl.appendChild(el("dt", { text: pair[0] }));
         dl.appendChild(el("dd", {}, [el("code", { text: pair[1] }), " ",
@@ -684,7 +690,7 @@
       channel: [["", "All"], ["stable", "Stable"], ["beta", "Beta"]],
       status: [["", "All"], ["publishing", "Publishing"], ["live", "Live"], ["earlier", "Earlier"],
                ["withdrawn", "Withdrawn"], ["failed", "Failed"]],
-      format: [["", "All"], ["flatpak", "Flatpak"], ["rpm", "RPM"], ["deb", "Debian"], ["appimage", "AppImage"], ["macos", "macOS"], ["file", "File"]]
+      format: [["", "All"], ["flatpak", "Flatpak"], ["rpm", "RPM"], ["deb", "Debian"], ["appimage", "AppImage"], ["macos", "macOS"], ["windows", "Windows"], ["file", "File"]]
     };
     var STATUS_GROUP = { queued: "publishing", processing: "publishing", live: "live", superseded: "earlier",
                          ended: "earlier", pruned: "earlier", withdrawn: "withdrawn", failed: "failed" };
@@ -769,6 +775,7 @@
       if (!p.tools.rpm) cant.push("RPMs (rpm, rpmsign and createrepo_c)");
       if (!p.tools.deb) cant.push("Debian packages (dpkg-deb)");
       if (!p.tools.appimage) cant.push("AppImages (zsyncmake)");
+      if (!p.tools.msi) cant.push("Windows installer packages (msiinfo, from msitools)");
       if (cant.length) {
         blocker.appendChild(el("p", { text: "This server can't publish " + cant.join(" or ") + ": the tools aren't installed where Flatout runs. Run Flatout from its Docker image." }));
       } else if (!repoInfo.signing_key) {
@@ -788,7 +795,7 @@
 
         tiles.innerHTML = "";
         var betaActions = [];
-        var betaLive = repoInfo.beta || p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.files.beta.length;
+        var betaLive = repoInfo.beta || p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length;
         if (betaLive) {
           betaActions.push(el("button", { type: "button", class: "btn btn--primary btn--xs", text: "Promote to stable",
             title: "Copy the beta's newest build of every format to stable, as it is", onclick: function () { promote(repoInfo); } }));
@@ -948,9 +955,9 @@
           el("label", { class: "field" }, [el("span", { class: "field-label", text: "Private key" }), key]),
           el("p", { class: "hint" }, ["Export it on your Mac with Sparkle's ", el("code", { text: "generate_keys -x key.txt" }), "."]),
           el("button", { type: "button", class: "btn btn--ghost", text: "Import the key", onclick: function () {
-            if (replace && !confirm("Mac apps refuse updates signed with a key other than the one in their Info.plist. Replace the key and sign every published Mac build with the new one?")) return;
+            if (replace && !confirm("Mac and Windows apps refuse updates signed with a key other than the one built into them. Replace the key and sign every published Mac and Windows build with the new one?")) return;
             call("POST", "/api/v1/sparkle/key", { action: "import", key: key.value, replace: replace }).then(function (d) {
-              F.toast(d.job ? "Key imported. Signing the Mac builds with it" : "Key imported");
+              F.toast(d.job ? "Key imported. Signing the Mac and Windows builds with it" : "Key imported");
               loadRepo();
             }).catch(F.toastError);
           } })
@@ -960,7 +967,7 @@
         sparklePanel.appendChild(el("div", { class: "key-choices" }, [
           el("div", { class: "key-choice" }, [
             el("p", { class: "setting-label", text: "Create a new key" }),
-            el("p", { class: "hint", text: "Then put its public key in your app's Info.plist before you ship the version that should update from here." }),
+            el("p", { class: "hint", text: "Then put its public key in your app (a Mac app's Info.plist, a Windows app's resource file) before you ship the version that should update from here." }),
             el("button", { type: "button", class: "btn btn--primary", text: "Create the key", onclick: function () {
               call("POST", "/api/v1/sparkle/key", { action: "generate" }).then(function () { loadRepo(); }).catch(F.toastError);
             } })
@@ -985,6 +992,28 @@
           el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(sp.info_plist); } })
         ])
       ]));
+      // The same key signs Windows builds; WinSparkle takes it from the
+      // app's resource file, or from calls before win_sparkle_init().
+      var ws = info.winsparkle;
+      if (ws && ws.resource) {
+        sparklePanel.appendChild(el("p", { class: "setting-label", text: "Windows apps with WinSparkle" }));
+        var wdl = el("dl", { class: "addresses" });
+        [["Appcast (FeedURL)", ws.appcast_url], ["Beta appcast", ws.beta_appcast_url]].forEach(function (p) {
+          wdl.appendChild(el("dt", { text: p[0] }));
+          wdl.appendChild(el("dd", {}, [el("code", { text: p[1] }), " ",
+            el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
+        });
+        sparklePanel.appendChild(wdl);
+        [["In your app's resource file (.rc)", ws.resource], ["Or in code", ws.calls]].forEach(function (b) {
+          sparklePanel.appendChild(el("div", { class: "pkg-command" }, [
+            el("p", { class: "setting-label", text: b[0] }),
+            el("div", { class: "pkg-command-box" }, [
+              el("pre", { text: b[1] }),
+              el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(b[1]); } })
+            ])
+          ]));
+        });
+      }
       if (!sp.reads_disk_images) {
         sparklePanel.appendChild(el("p", { class: "hint", text: "7-Zip isn't installed where Flatout runs, so a disk image's build number can't be read: give it when uploading one, or run Flatout from its Docker image." }));
       }
@@ -1209,9 +1238,9 @@
 
     // Installs by format: each format's busiest day of update checks this
     // week, as a share of all of them. One hue: the label names each bar.
-    var FORMAT_NAMES = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", file: "File" };
+    var FORMAT_NAMES = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
     var CHECKS_BY = { flatpak: "the Flatpak repository", rpm: "the dnf repository", deb: "the apt repository", appimage: "their zsync file",
-                      macos: "the Sparkle appcast" };
+                      macos: "the Sparkle appcast", windows: "the WinSparkle appcast" };
     var drawFormats = function (s) {
       var panel = document.getElementById("stats-formats");
       var list = document.getElementById("format-list");
@@ -1254,7 +1283,7 @@
       var pk = s.packages;
       var present = [];
       if (s.releases.length || s.formats.some(function (f) { return f.format === "flatpak"; })) present.push("flatpak");
-      ["rpm", "deb", "appimage", "macos", "file"].forEach(function (f) {
+      ["rpm", "deb", "appimage", "macos", "windows", "file"].forEach(function (f) {
         if (pk.downloads.some(function (d) { return d.format === f; }) || s.formats.some(function (x) { return x.format === f; })) present.push(f);
       });
       if (statsFormat && present.indexOf(statsFormat) === -1) statsFormat = "";

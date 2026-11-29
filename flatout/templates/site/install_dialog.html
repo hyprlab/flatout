@@ -4,9 +4,10 @@
     version and size beside it, so nobody has to say which machine they
     have. Every address comes from the repository (releases.public_info), so
     it follows the uploads. The dnf and apt
-    repositories, AppImages, Mac apps and other downloads
+    repositories, AppImages, Mac and Windows apps and other downloads
     (packages.public_info) are methods too, each shown once something is
-    published there. site.js chooses the Mac app first for a visitor on a Mac.
+    published there. site.js chooses the Mac app first for a visitor on a
+    Mac, and the Windows app for one on Windows.
 
     Included once per channel (layout.html): `channel` is "stable", or "beta"
     for the beta section's button, which then installs the beta app, its
@@ -43,8 +44,9 @@
 {%- if pk.deb[channel] and conf.get('deb_method', true) %}{% set _ = methods.append('deb') %}{% endif %}
 {%- if pk.appimage[channel] and conf.get('appimage_method', true) %}{% set _ = methods.append('appimage') %}{% endif %}
 {%- if pk.macos[channel] and conf.get('macos_method', true) %}{% set _ = methods.append('macos') %}{% endif %}
+{%- if pk.windows[channel] and conf.get('windows_method', true) %}{% set _ = methods.append('windows') %}{% endif %}
 {%- if pk.files[channel] and conf.get('files_method', true) %}{% set _ = methods.append('files') %}{% endif %}
-{%- set pkg_version = (pk.rpm[channel] or pk.deb[channel] or pk.appimage[channel]|first or pk.macos[channel]|first or {}).get('version') %}
+{%- set pkg_version = (pk.rpm[channel] or pk.deb[channel] or pk.appimage[channel]|first or pk.macos[channel]|first or pk.windows[channel]|first or {}).get('version') %}
 {#- The AppImages' machines, as a package's, when every one says its own. -#}
 {%- set ai_downloads = {} %}
 {%- for f in pk.appimage[channel] %}{% set _ = ai_downloads.update({f.arch or '': f.url}) %}{% endfor %}
@@ -79,11 +81,14 @@
 {%- if m in ('ref', 'repo') %}{% set _ = built.extend(arches) %}
 {%- elif m == 'bundle' %}{% set _ = built.extend(bundle_arches) %}
 {%- elif m in ('rpm', 'deb') %}{% set _ = built.extend(built_for(pk[m][channel]).split() or ['x86_64', 'aarch64']) %}
-{%- elif m == 'appimage' %}{% set _ = built.extend(ai_downloads.keys()) %}{% endif %}
+{%- elif m == 'appimage' %}{% set _ = built.extend(ai_downloads.keys()) %}
+{%- elif m == 'windows' %}{% for f in pk.windows[channel] %}{% set _ = built.append(f.arch) %}{% endfor %}{% endif %}
 {%- set order = ['x86_64', 'aarch64'] + (built|reject('in', ['x86_64', 'aarch64'])|unique|sort|list) %}
 {%- endif %}
 {%- if built %}<span class="method__arches">{% for a in order if a in built %}<span class="arch-chip" data-arch="{{ a }}">
-{%- if m == 'macos' %}{{ 'Apple silicon' if a == 'arm64' else 'Intel' }}{% else %}{{ repo.arch_names.get(a, a) }}{% endif %}</span>{% endfor %}</span>{% endif %}
+{%- if m == 'macos' %}{{ 'Apple silicon' if a == 'arm64' else 'Intel' }}
+{%- elif m == 'windows' %}{{ (pk.windows[channel]|selectattr('arch', 'equalto', a)|first).arch_name }}
+{%- else %}{{ repo.arch_names.get(a, a) }}{% endif %}</span>{% endfor %}</span>{% endif %}
 {%- endmacro %}
 {%- macro method_title(m) -%}{{ s.fill(t(m ~ '_title')) }}{%- endmacro %}
 {%- macro dl_item(url, label, version, arch, size) -%}
@@ -255,6 +260,25 @@
       </ul>
       {{ below('macos') }}
       {{ tips('macos') }}
+    </section>
+    {%- endif %}
+    {%- if 'windows' in methods %}
+    {#- Windows builds are named as Windows names them (x64, Arm64). With
+        both an installer program and an installer package, a line says
+        which is which. #}
+    {%- set win_kinds = pk.windows[channel]|map(attribute='kind')|unique|list %}
+    <section class="how" data-method="windows"{% if methods|first != 'windows' %} hidden{% endif %}>
+      {{ above('windows') }}
+      <ul class="dl-list">
+        {%- for f in pk.windows[channel] %}
+        {{ dl_item(f.url, f.file or f.name, f.version, f.arch_name, f.size) }}
+        {%- endfor %}
+      </ul>
+      {%- if 'exe' in win_kinds and 'msi' in win_kinds and t('windows_which') %}
+      <div class="how__after">{{ s.md(t('windows_which')) }}</div>
+      {%- endif %}
+      {{ below('windows') }}
+      {{ tips('windows') }}
     </section>
     {%- endif %}
     {%- if 'files' in methods %}

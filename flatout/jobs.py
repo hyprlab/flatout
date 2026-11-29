@@ -526,7 +526,7 @@ def handle_keygen(job: Job, payload: dict, lines: list) -> None:
 
 
 def handle_sparkle_sign(job: Job, payload: dict, lines: list) -> None:
-    """Every published Mac build signed again, after the Sparkle key changed."""
+    """Every published Mac and Windows build signed again, after the Sparkle key changed."""
     from . import sparkle
     sparkle.sign_all(lines)
 
