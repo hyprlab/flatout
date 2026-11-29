@@ -38,6 +38,12 @@ And what Sparkle, in a Mac app, fetches (sparkle.py):
     /sparkle/appcast-beta.xml       the stable and beta channels together
     /macos/<id>/<file>              one build, which the feed names
 
+And what WinSparkle, in a Windows app, fetches (windows.py):
+
+    /winsparkle/appcast.xml         the stable channel's feed
+    /winsparkle/appcast-beta.xml    the stable and beta channels together
+    /windows/<id>/<file>            one build, an .exe or an .msi
+
 The install files are written on each request from the site's settings, so
 they always match the current key, address and app.
 """
@@ -47,7 +53,7 @@ from pathlib import Path
 from flask import Blueprint, Response, abort, current_app, request, send_file, send_from_directory
 from werkzeug.http import parse_range_header
 
-from . import appimage, packages, releases, repo, site, sparkle, stats
+from . import appimage, packages, releases, repo, site, sparkle, stats, windows
 from .models import db
 
 bp = Blueprint("serve", __name__)
@@ -201,6 +207,8 @@ def _mimetype(pkg) -> str | None:
         return "application/vnd.appimage"
     if pkg.format == "macos":
         return MAC_TYPES.get(sparkle.kind_of(pkg.path or ""), "application/octet-stream")
+    if pkg.format == "windows":
+        return windows.TYPES.get(windows.kind_of(pkg.path or ""), "application/octet-stream")
     return None
 
 
@@ -249,11 +257,21 @@ def appimage_file(package_id, filename):
 def appcast(name):
     """The Sparkle feed a Mac app checks, for its channel. Never cached: it
     changes with every upload, and each fetch is an install checking."""
-    channel = next((c for c, feed in sparkle.FEEDS.items() if feed == name), None)
+    return _feed(sparkle, "macos", name)
+
+
+@bp.route("/winsparkle/<name>")
+def winsparkle_appcast(name):
+    """The WinSparkle feed a Windows app checks, for its channel."""
+    return _feed(windows, "windows", name)
+
+
+def _feed(module, fmt: str, name: str) -> Response:
+    channel = next((c for c, feed in module.FEEDS.items() if feed == name), None)
     if channel is None:
         abort(404)
-    stats.count("pkgcheck", f"macos-{channel}", client_address())
-    resp = Response(sparkle.appcast(channel, site.base_url()), mimetype="application/xml")
+    stats.count("pkgcheck", f"{fmt}-{channel}", client_address())
+    resp = Response(module.appcast(channel, site.base_url()), mimetype="application/xml")
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -262,12 +280,22 @@ def appcast(name):
 def macos_file(package_id, filename):
     """One build of a Mac app, at the address the feed gives. A build's file
     never changes, so it may be cached for good."""
+    return _build_file("macos", package_id, filename)
+
+
+@bp.route("/windows/<int:package_id>/<filename>")
+def windows_file(package_id, filename):
+    """One build of a Windows app, at the address the feed gives."""
+    return _build_file("windows", package_id, filename)
+
+
+def _build_file(fmt: str, package_id: int, filename: str) -> Response:
     pkg = db.session.get(packages.Package, package_id)
-    if pkg is None or pkg.format != "macos" or pkg.status not in packages.IN_REPO or not pkg.path \
+    if pkg is None or pkg.format != fmt or pkg.status not in packages.IN_REPO or not pkg.path \
             or filename != Path(pkg.path).name:
         abort(404)
-    # Sparkle resumes an interrupted download with a range; only a whole
-    # one, or one from the top, counts.
+    # Sparkle and WinSparkle resume an interrupted download with a range;
+    # only a whole one, or one from the top, counts.
     ranges = parse_range_header(request.headers.get("Range"))
     if ranges is None or ranges.ranges[0][0] == 0:
         stats.count("pkgpull", str(pkg.id), client_address())

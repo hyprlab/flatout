@@ -2,9 +2,10 @@
 
 Beside the Flatpak repository, Flatout publishes RPMs in a dnf repository,
 Debian packages in an apt repository, AppImages that update themselves from
-here, Mac apps that update themselves with Sparkle (sparkle.py), and any
-other file (a tarball) as a plain download, each on the stable and beta
-channels. Packages are signed with the repository's own key, Mac apps with
+here, Mac apps that update themselves with Sparkle (sparkle.py), Windows
+apps that update themselves with WinSparkle (windows.py), and any other file
+(a tarball) as a plain download, each on the stable and beta channels.
+Packages are signed with the repository's own key, Mac and Windows apps with
 the Sparkle key.
 
 Layout under DATA_DIR/packages:
@@ -16,6 +17,7 @@ Layout under DATA_DIR/packages:
     deb/dists/<channel>/      Packages, Release, InRelease    } with a suite per channel
     appimage/<channel>/<id>/  an AppImage and its .zsync               } /appimage/<id>/
     macos/<channel>/<id>/     a Mac app: .dmg, .zip, .pkg or a tarball } /macos/<id>/
+    windows/<channel>/<id>/   a Windows app: .exe or .msi              } /windows/<id>/
     files/<channel>/<id>/     everything else
 
 How an upload is published:
@@ -25,6 +27,8 @@ How an upload is published:
    package is read with ``dpkg-deb``. An AppImage gets update information
    pointing here and a zsync file (appimage.py). A Mac app's Info.plist
    gives its build number, and the file is signed for Sparkle (sparkle.py).
+   A Windows app's version resource or Property table gives its version,
+   and it is signed for WinSparkle with the same key (windows.py).
 2. It moves into its channel. A version already there is refused: the
    repository would offer two different files under one name and version,
    and clients that cached one would reject the other.
@@ -43,7 +47,7 @@ rollback as with Flatpak: withdrawing a bad version keeps new installs from
 getting it, and installed copies stay on it until a newer one is published.
 AppImage updaters compare checksums, not versions, so for an AppImage
 withdrawing is a rollback: installed copies go back to the one before.
-Sparkle, like dnf and apt, only ever moves to a newer build.
+Sparkle and WinSparkle, like dnf and apt, only ever move to a newer build.
 
 Every function that changes something runs in the job thread (jobs.py).
 """
@@ -61,14 +65,15 @@ from urllib.parse import unquote, urlparse
 
 from flask import current_app
 
-from . import appimage, releases, repo, sparkle
+from . import appimage, releases, repo, sparkle, windows
 from .models import Package, db, get_setting, int_setting, utcnow
 from .repo import RepoError
 
-FORMATS = ("rpm", "deb", "appimage", "macos", "file")
-FORMAT_NAMES = {"rpm": "RPM", "deb": "Debian", "appimage": "AppImage", "macos": "macOS", "file": "File"}
-DOWNLOADS = ("appimage", "macos", "file")   # served as they are, under a name of their own
-VERSIONED = ("rpm", "deb", "macos")         # ranked by their own version; one version is one file
+FORMATS = ("rpm", "deb", "appimage", "macos", "windows", "file")
+FORMAT_NAMES = {"rpm": "RPM", "deb": "Debian", "appimage": "AppImage", "macos": "macOS", "windows": "Windows",
+                "file": "File"}
+DOWNLOADS = ("appimage", "macos", "windows", "file")   # served as they are, under a name of their own
+VERSIONED = ("rpm", "deb", "macos", "windows")         # ranked by their own version; one version is one file
 IN_REPO = ("live", "superseded")
 KEPT = 3            # versions of each package kept per channel, unless set (packages_kept)
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~-]{0,200}$")
@@ -96,17 +101,25 @@ def deb_dir() -> Path:
 def tools() -> dict:
     """Which formats can be published here. Plain files need nothing."""
     have = {name: shutil.which(name) is not None
-            for name in ("rpm", "rpmsign", "createrepo_c", "dpkg-deb", "gpg", "zsyncmake")}
+            for name in ("rpm", "rpmsign", "createrepo_c", "dpkg-deb", "gpg", "zsyncmake", "msiinfo")}
     return {"rpm": have["rpm"] and have["rpmsign"] and have["createrepo_c"] and have["gpg"],
             "deb": have["dpkg-deb"] and have["gpg"], "appimage": have["zsyncmake"],
             # Mac apps publish anywhere; reading a disk image's version takes 7-Zip.
-            "dmg": sparkle.seven_zip() is not None}
+            "dmg": sparkle.seven_zip() is not None,
+            # So do Windows programs; reading an installer package takes msiinfo.
+            "msi": have["msiinfo"]}
 
 
-def not_ready(fmt: str) -> str | None:
-    """Why a format can't be published now, as a sentence, or None."""
+def not_ready(fmt: str, path: Path | None = None, filename: str = "") -> str | None:
+    """Why a format can't be published now, as a sentence, or None. For a
+    Windows upload, ``path`` says whether it is an installer package."""
     if fmt in ("file", "macos"):
         # A Mac app needs its key, which Flatout makes when there is none.
+        return None
+    if fmt == "windows":
+        if path is not None and windows.sniff(path, filename) == "msi" and not tools()["msi"]:
+            return ("msiinfo (from msitools) isn't installed here, so a Windows installer package can't be read. "
+                    "Run Flatout from its Docker image.")
         return None
     if fmt == "appimage":
         return None if tools()["appimage"] else \
@@ -120,9 +133,11 @@ def not_ready(fmt: str) -> str | None:
 
 
 def sniff(path: Path, filename: str = "") -> str:
-    """rpm, deb, appimage, macos, flatpak or file, from the first bytes (and,
-    for a Flatpak bundle, which has no magic number of its own, the name).
-    A zip or a tarball is a Mac app when it holds one (sparkle.sniff)."""
+    """rpm, deb, appimage, macos, windows, flatpak or file, from the first
+    bytes (and, for a Flatpak bundle, which has no magic number of its own,
+    the name). A zip or a tarball is a Mac app when it holds one
+    (sparkle.sniff); a program or an installer package for Windows says so
+    in its header (windows.sniff)."""
     with open(path, "rb") as f:
         head = f.read(24)
     if appimage.kind(head):
@@ -133,6 +148,8 @@ def sniff(path: Path, filename: str = "") -> str:
         return "deb"
     if filename.lower().endswith(".flatpak"):
         return "flatpak"
+    if windows.sniff(path, filename):
+        return "windows"
     if sparkle.sniff(path, filename):
         return "macos"
     return "file"
@@ -275,7 +292,7 @@ def newest_first(rows: list[Package]) -> list[Package]:
             result = compare_rpm(x.evr, y.evr)
         elif x.format == "deb":
             result = compare_deb(x.evr, y.evr)
-        elif x.format == "macos":
+        elif x.format in ("macos", "windows"):
             result = sparkle.compare(x.evr, y.evr)
         else:
             result = 0
@@ -390,8 +407,8 @@ def _target(pkg: Package, filename: str) -> str:
         return f"deb/pool/{pkg.channel}/{filename}"
     if pkg.format == "appimage":
         return f"appimage/{pkg.channel}/{pkg.id}/{filename}"
-    if pkg.format == "macos":
-        return f"macos/{pkg.channel}/{pkg.id}/{filename}"
+    if pkg.format in ("macos", "windows"):
+        return f"{pkg.format}/{pkg.channel}/{pkg.id}/{filename}"
     return f"files/{pkg.channel}/{pkg.id}/{filename}"
 
 
@@ -405,6 +422,9 @@ def _clash(pkg: Package) -> None:
         raise RepoError(f"Build {pkg.evr} of {pkg.name} is already on the {pkg.channel} channel. Sparkle only "
                         "installs a higher build number (CFBundleVersion): build it with a new one, or withdraw "
                         "the one there first.")
+    if other and pkg.format == "windows":
+        raise RepoError(f"Version {pkg.evr} of {pkg.name} is already on the {pkg.channel} channel. WinSparkle only "
+                        "installs a higher version: build it with a new one, or withdraw the one there first.")
     if other:
         raise RepoError(f"{pkg.name} {pkg.evr} ({pkg.arch}) is already in the {pkg.channel} repository. "
                         "Build it with a new version or release number, or withdraw the one there first.")
@@ -524,7 +544,7 @@ def publish_upload(pkg: Package, src: Path, original: str, log: list, base: str 
     fmt = sniff(src, original)
     if fmt == "flatpak":
         raise RepoError("This is a Flatpak bundle. Upload it as a release instead (POST /releases).")
-    problem = not_ready(fmt)
+    problem = not_ready(fmt, src, original)
     if problem:
         raise RepoError(problem)
     pkg.format = fmt
@@ -534,6 +554,8 @@ def publish_upload(pkg: Package, src: Path, original: str, log: list, base: str 
         info = read_deb(src)
     elif fmt == "macos":
         info = _read_mac(pkg, src, original, log)
+    elif fmt == "windows":
+        info = windows.read_upload(pkg, src, original, log)
     elif fmt == "appimage":
         meta = appimage.read(src)
         arch = pkg.arch or meta.get("arch") or guess_arch(original)
@@ -573,6 +595,10 @@ def publish_upload(pkg: Package, src: Path, original: str, log: list, base: str 
         pkg.signature = sparkle.sign(root() / pkg.path)
         log.append(f"Signed it for Sparkle: build {pkg.evr}" +
                    (f", macOS {pkg.min_os} or later" if pkg.min_os else "") + ".")
+    if fmt == "windows":
+        sparkle.ensure_key(log, "the app's resource file as EdDSAPub")
+        pkg.signature = sparkle.sign(root() / pkg.path)
+        log.append(f"Signed it for WinSparkle: version {pkg.evr}, for {windows.OS.get(pkg.arch, 'windows')}.")
     pkg.size, pkg.sha256 = _hash(root() / pkg.path)
     pkg.published_at = utcnow()
     pkg.status = "superseded"   # in the repository; settle says whether it is the newest
@@ -623,6 +649,9 @@ def withdraw(pkg: Package, log: list) -> None:
     elif was_live and pkg.format == "macos":
         log.append(f"Macs that installed {pkg.version} keep it until a newer build is published; Sparkle never "
                    "goes back to an older one." + (f" New downloads get {head.version}." if head else ""))
+    elif was_live and pkg.format == "windows":
+        log.append(f"Windows installs of {pkg.version} keep it until a newer version is published; WinSparkle "
+                   "never goes back to an older one." + (f" New downloads get {head.version}." if head else ""))
     elif was_live and pkg.format != "file":
         tool = "dnf" if pkg.format == "rpm" else "apt"
         log.append(f"Installed copies keep {pkg.version} until a newer version is published; {tool} doesn't "
@@ -835,6 +864,8 @@ def public_info(base: str, remote: str) -> dict:
         # A Mac visitor most likely wants the build for every Mac, as a disk image.
         order = (lambda r: (sparkle.ARCHES.index(r.arch) if r.arch in sparkle.ARCHES else 9,
                             sparkle.kind_of(r.name) != "dmg", r.name)) if fmt == "macos" else \
+            (lambda r: (windows.ARCHES.index(r.arch) if r.arch in windows.ARCHES else 9,
+                        r.control != "exe", r.name)) if fmt == "windows" else \
             (lambda r: (_arch_key(r.arch), r.name))
         for r in sorted(rows(fmt, channel), key=order):
             url = f"{base}/download/{download_name(r)}"
@@ -847,6 +878,9 @@ def public_info(base: str, remote: str) -> dict:
             if fmt == "macos":
                 out[-1].update(file=os.path.basename(r.path or ""), build=r.evr, minimum_system_version=r.min_os or None,
                                arch_name=sparkle.ARCH_NAMES.get(r.arch, ""))
+            if fmt == "windows":
+                out[-1].update(file=os.path.basename(r.path or ""), kind=r.control or windows.kind_of(r.name),
+                               arch_name=windows.ARCH_NAMES.get(r.arch, r.arch))
         return out
 
     return {
@@ -865,6 +899,8 @@ def public_info(base: str, remote: str) -> dict:
         "appimage": {"stable": files("stable", "appimage"), "beta": files("beta", "appimage")},
         "macos": {"stable": files("stable", "macos"), "beta": files("beta", "macos"),
                   "appcast_url": sparkle.feed_url(base), "beta_appcast_url": sparkle.feed_url(base, "beta")},
+        "windows": {"stable": files("stable", "windows"), "beta": files("beta", "windows"),
+                    "appcast_url": windows.feed_url(base), "beta_appcast_url": windows.feed_url(base, "beta")},
         "files": {"stable": files("stable"), "beta": files("beta")},
     }
 

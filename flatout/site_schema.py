@@ -29,6 +29,7 @@ RESERVED_SLUGS = {
     "admin", "api", "login", "logout", "register", "setup", "healthz", "media",
     "flatpak", "repo", "rpm", "deb", "static", "mcp", "preview", "download", "account",
     "settings", "search", "robots.txt", "sitemap.xml", "favicon.ico", "items",
+    "windows", "winsparkle",
 }
 
 
@@ -820,12 +821,21 @@ DOCUMENT = group("Site", {
                                    "on a Mac.",
                           extra={"icon": image("Mac icon", help="Shown above the Mac app's instructions, 96 px wide. "
                                                                 "Optional.")}),
+        **_install_format("windows", "Offer the Windows app", "Windows",
+                          "{app_name} for Windows.",
+                          "**Open the download** and follow the installer.",
+                          [], help="Shown once a Windows app (.exe or .msi) is published under Releases. Chosen "
+                                   "first for visitors on Windows.",
+                          extra={"which": markdown("Which one?", "**Which one?** The `.exe` installs it for you. "
+                                                   "The `.msi` is for administrators who install it on many "
+                                                   "computers at once.", max=600,
+                                                   help="Shown when both an .exe and an .msi are offered.")}),
         **_install_format("files", "Offer other downloads", "Other downloads", "",
                           "Downloaded files don't update themselves: come back here for a new version.",
                           [], help="Tarballs and other files published under Releases."),
     }, folds=[("ref", "Install file (.flatpakref)"), ("bundle", "Full .flatpak download"),
               ("repo", "Flatpak repository"), ("rpm", "dnf repository"), ("deb", "apt repository"),
-              ("appimage", "AppImage"), ("macos", "macOS"), ("files", "Other downloads")]),
+              ("appimage", "AppImage"), ("macos", "macOS"), ("windows", "Windows"), ("files", "Other downloads")]),
     "not_found": group("Page not found", {
         "title": text("Title", "There is nothing at this address", max=120),
         "message": textarea("Message", "The page may have moved, or the link may be mistyped.", max=600),

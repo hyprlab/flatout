@@ -24,11 +24,14 @@ flatout/
   appimage.py      an AppImage's update information, and its zsync file
   sparkle.py       Mac apps: reading their Info.plist, the Sparkle key and
                    signatures, the appcast
+  windows.py       Windows apps: reading an .exe's version resource and an
+                   .msi's properties, the WinSparkle appcast
   jobs.py          the thread that runs repository work, one job at a time
   backup.py        encrypted backups of everything, and restoring one
   chunks.py        large files sent in pieces, for proxies that cap bodies
   serve.py         what clients fetch: /repo, install files, bundles, packages,
-                   AppImages and their zsync files, the Sparkle appcasts
+                   AppImages and their zsync files, the Sparkle and
+                   WinSparkle appcasts
   stats.py         install numbers from repository traffic
   api.py           the JSON API under /api/v1, and its tokens
   openapi.py       the API's OpenAPI description, built from the code
@@ -140,6 +143,22 @@ Sparkle 1 ignores; the beta feed has both channels, so testers move on to
 the release, unless the beta is an app of its own: Sparkle only installs an
 app with the running one's name or bundle identifier, so that beta's feed
 leaves out the stable app's builds.
+
+**Windows apps share the Mac apps' key and feed.** WinSparkle reads Sparkle's
+appcast format and checks the same Ed25519 signature over the whole file, so a
+Windows upload is signed once with the Sparkle key, stored with the package,
+and listed in a feed of its own (`/winsparkle/`) written per request by the
+same code as the Mac one; one key to keep, and a key change signs both again.
+WinSparkle compares the app's own version with the item's, so the version read
+from the upload, or given with it, is the one that ranks the builds
+(Sparkle's comparator again). An `.exe` is read here: its PE header gives the
+machine and its VERSIONINFO resource the version, walked through the section
+table in Python, with nothing to run. An `.msi` is a compound file whose
+tables need a real reader, so `msiinfo` (msitools) gives its `Property` table
+and summary information. Each item names the Windows it is for in
+`sparkle:os`, which is the app's processor, not the installer's: the usual
+installers are 32-bit programs whatever they install, so a file name that
+says x64 or arm64 wins over a 32-bit installer's own header.
 
 **One gunicorn worker, eight threads.** The job thread and the housekeeping
 thread must each exist exactly once, and SQLite is happiest with one writing

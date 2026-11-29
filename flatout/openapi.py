@@ -112,11 +112,14 @@ def spec() -> dict:
             if rule.endpoint == "api.packages_create" and method == "POST":
                 fields = {"channel": {"type": "string", "enum": ["stable", "beta"]},
                           "name": {"type": "string", "description": "For a file that isn't a package: its download name"},
-                          "version": {"type": "string"}, "arch": {"type": "string"},
+                          "version": {"type": "string", "description": "Read from the file if left out; a Windows "
+                                                                       "app's is the one WinSparkle compares"},
+                          "arch": {"type": "string", "description": "Read from the file if left out; for a Windows "
+                                                                    "app, x86_64, aarch64 or i386"},
                           "notes": {"type": "string", "format": "markdown"}}
                 op["requestBody"] = {"content": {
                     "multipart/form-data": {"schema": {"type": "object", "properties": {
-                        "file": {"type": "string", "format": "binary", "description": "An .rpm, a .deb, or any other file"},
+                        "file": {"type": "string", "format": "binary", "description": "An .rpm, a .deb, an AppImage, a Mac or Windows app, or any other file"},
                         **fields}, "required": ["file"]}},
                     "application/json": {"schema": {"type": "object", "properties": {
                         "url": {"type": "string", "description": "An https address to download the file from"},
