@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.8.0] — 2026-11-29
+
 ### Added
 - Documentation pages at `/docs`, written under Docs in the admin: guides by
   category with a sidebar, search, a list of each guide's headings, callouts,
