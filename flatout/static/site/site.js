@@ -4,9 +4,32 @@
  * scrolls, the hero screenshot's tilt, scroll reveals, the screenshot
  * lightbox, the install dialog, copy buttons, and the distro tabs. Each
  * guards on the elements it needs.
+ *
+ * The editor's preview patches each change into the page instead of
+ * reloading it (editor.js). For that it gets the page as the server sent it,
+ * before anything here changed it (FlatoutSite.pristine), and it hands every
+ * part it puts in to FlatoutSite.enhance, which runs on it what each block
+ * below registered with on().
  */
 (function () {
   "use strict";
+
+  var enhancers = [];
+  // Runs fn on every element matching selector now, and on those in any part
+  // the editor's preview puts in later.
+  function on(selector, fn) {
+    var run = function (root) {
+      if (root.matches && root.matches(selector)) fn(root);
+      Array.prototype.forEach.call(root.querySelectorAll(selector), fn);
+    };
+    enhancers.push(run);
+    run(document);
+  }
+  window.FlatoutSite = {
+    on: on,
+    enhance: function (root) { enhancers.forEach(function (run) { run(root); }); },
+    pristine: document.body.classList.contains("is-preview") ? document.documentElement.cloneNode(true) : null
+  };
 
   /* ————— Theme switch ————— */
   // The head script already set data-theme. The button flips it and
@@ -46,11 +69,15 @@
     mq.addEventListener("change", function (e) { if (!saved() && !fallback) apply(e.matches ? "dark" : "light"); });
   })();
 
-  function swapPictures(theme) {
-    document.querySelectorAll("picture[data-theme-swap] source").forEach(function (src) {
+  function swapPictures(theme, root) {
+    (root || document).querySelectorAll("picture[data-theme-swap] source").forEach(function (src) {
       src.media = theme === "dark" ? "all" : "not all";
     });
   }
+  enhancers.push(function (root) {
+    var theme = document.documentElement.getAttribute("data-theme");
+    if (theme) swapPictures(theme, root);
+  });
 
   /* ————— The header over the hero ————— */
   // Trims from its full height to a slim bar over the first 140px of scroll.
@@ -191,8 +218,7 @@
   // toggles 1:1, where the stage scrolls so small print is readable.
   (function () {
     var box = document.getElementById("lightbox");
-    var targets = document.querySelectorAll("[data-zoom]");
-    if (!box || !targets.length) return;
+    if (!box) return;
     var stage = box.querySelector(".lightbox__stage");
     var img = box.querySelector(".lightbox__img");
     var caption = box.querySelector(".lightbox__caption");
@@ -241,7 +267,7 @@
       img.removeAttribute("src");
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
-    targets.forEach(function (el) {
+    on("[data-zoom]", function (el) {
       el.setAttribute("role", "button");
       el.setAttribute("tabindex", "0");
       if (!el.title) el.title = "Click to view full size";
@@ -309,7 +335,7 @@
       if (lastFocus && lastFocus.focus) lastFocus.focus();
       if (location.hash === hash) history.replaceState(null, "", location.pathname + location.search);
     }
-    document.querySelectorAll("[data-install-open]").forEach(function (el) {
+    on("[data-install-open]", function (el) {
       if ((el.getAttribute("data-install-open") === "beta") === (channel === "beta")) el.addEventListener("click", open);
     });
     modal.querySelectorAll("[data-install-close]").forEach(function (el) { el.addEventListener("click", close); });
@@ -341,7 +367,7 @@
   });
 
   /* ————— Copy buttons ————— */
-  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+  on("[data-copy]", function (btn) {
     btn.addEventListener("click", function () {
       var target = document.querySelector(btn.getAttribute("data-copy"));
       if (!target) return;
@@ -375,7 +401,7 @@
 
   /* ————— Distro tabs ————— */
   // Click, or the left and right arrow keys, per group of tabs.
-  document.querySelectorAll("[data-tabs]").forEach(function (group) {
+  on("[data-tabs]", function (group) {
     var tabs = Array.prototype.slice.call(group.querySelectorAll(".ostab"));
     function select(tab) {
       tabs.forEach(function (t) {
@@ -450,11 +476,12 @@
     }
     return out + escapeHtml(code.slice(last));
   }
-  document.querySelectorAll("pre > code[class*='language-']").forEach(function (code) {
+  var on = window.FlatoutSite.on;
+  on("pre > code[class*='language-']", function (code) {
     var lang = (code.className.match(/language-([\w+#-]+)/) || [])[1];
     if (lang && lang !== "text" && lang !== "plain") code.innerHTML = color(code.textContent, lang.toLowerCase());
   });
-  document.querySelectorAll(".prose pre").forEach(function (pre) {
+  on(".prose pre", function (pre) {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "code-btn";

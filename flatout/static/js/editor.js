@@ -3,8 +3,11 @@
  * The editor builds its forms from the site schema (site_schema.py, embedded
  * in the page as JSON), edits the draft document in memory, and saves the
  * whole draft through the API a moment after each change. The preview pane
- * reloads after every save, so it always shows what publishing would put
- * live. The same file runs the media library page and the media picker.
+ * shows the draft as publishing would put it live: each change is rendered
+ * from the copy in memory and patched into the page in place, so it shows
+ * as it is typed, without a reload. A click in the preview opens the part
+ * clicked, at its field. The same file runs the media library page and the
+ * media picker.
  *
  * Sections, in order: helpers, the API, the media library, the media page,
  * the media picker, then the editor: state, saving, the preview, the views
@@ -323,6 +326,7 @@
     updateButtons();
     clearTimeout(E.timer);
     E.timer = setTimeout(save, 650);
+    scheduleLive();
   }
   function save() {
     clearTimeout(E.timer);
@@ -337,7 +341,9 @@
       E.failed = false;
       clearErrors();
       status("Draft saved");
-      refreshPreview();
+      // A new page's address shows only once it is saved.
+      if (!liveReady()) refreshPreview();
+      else if (P.stale) scheduleLive();
     }).catch(function (err) {
       E.failed = true;
       if (err.status === 409) { conflict(err.message); status("Not saved", true); return; }
@@ -426,30 +432,22 @@
     try { doc = frame.contentDocument; } catch (_) { return; }
     var mode = document.querySelector('input[name="preview-mode"]:checked').value;
     if (mode !== "auto") doc.documentElement.setAttribute("data-theme", mode);
-    // Links inside the preview open in a new tab, so the editor stays put.
-    doc.addEventListener("click", function (e) {
-      var a = e.target.closest("a[href]");
-      if (!a || a.getAttribute("href").charAt(0) === "#") return;
-      e.preventDefault();
-      window.open(a.href, "_blank", "noopener");
-    });
+    // The page as the server sent it, which each change is compared with.
+    P.doc = doc;
+    P.base = (win.FlatoutSite && win.FlatoutSite.pristine) || null;
+    P.stale = false;
+    bindPicking(doc);
     if (E.scrollTarget) {
       var target = E.scrollTarget === "footer" ? doc.querySelector(".footer") : doc.getElementById(E.scrollTarget);
       if (target) target.scrollIntoView({ block: "start" });
     } else if (E.restoreY !== null) {
       win.scrollTo(0, E.restoreY);
     }
-    if (E.view && E.view.kind === "group" && E.view.key === "install") {
-      var opener = doc.querySelector("[data-install-open]");
-      // Opening the dialog focuses it, which would pull the caret out of
-      // the field being typed in; the field gets it back.
-      var typing = document.activeElement;
-      if (opener) opener.click();
-      showInstallMethod();
-      if (typing && typing !== frame && typing !== document.body) typing.focus({ preventScroll: true });
-    }
+    syncInstallDialog();
     E.restoreY = null;
     E.scrollTarget = null;
+    // The frame loaded the saved draft; changes not saved yet follow.
+    if (E.dirty || E.saving) scheduleLive();
   });
   document.querySelectorAll('input[name="preview-width"]').forEach(function (r) {
     r.addEventListener("change", function () {
@@ -467,6 +465,27 @@
       if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event("change")); }
     });
   });
+  // The install dialog is open in the preview while its part is open in the
+  // editor, and closed otherwise.
+  function syncInstallDialog() {
+    var doc;
+    try { doc = frame.contentDocument; } catch (_) { return; }
+    var modal = doc && doc.getElementById("install-modal");
+    if (!modal || !P.base) return;
+    var want = !!(E.view && E.view.kind === "group" && E.view.key === "install");
+    // Opening the dialog focuses it, which would pull the caret out of the
+    // field being typed in; the field gets it back.
+    var typing = document.activeElement;
+    var button = want && modal.hidden ? doc.querySelector('[data-install-open]:not([data-install-open="beta"])')
+      : !want && !modal.hidden ? modal.querySelector("[data-install-close]") : null;
+    if (button) {
+      // The editor's own click, which picking lets through.
+      P.ownClick = true;
+      try { button.click(); } finally { P.ownClick = false; }
+    }
+    if (want) showInstallMethod();
+    if (typing && typing !== frame && typing !== document.body) typing.focus({ preventScroll: true });
+  }
   // The format whose fold is open in the editor, chosen in the preview's
   // dialog, so the preview shows the part being edited.
   function showInstallMethod() {
@@ -484,6 +503,400 @@
     } catch (_) {}
   }
 
+  /* ——— The preview, live ——— */
+  // A moment after each change the draft in memory is rendered by the server
+  // (a POST to the preview's own address) and patched into the page shown:
+  // only what changed is touched, so nothing flashes, the scroll stays, and
+  // an open dialog stays open. The patch compares the new render with the
+  // previous one, not with the page, so what the site's script did to the
+  // page (reveals, highlighting, an open dialog) is kept wherever the render
+  // didn't change; a part it changes comes in new and the site's script
+  // sets it up (FlatoutSite.enhance).
+  var P = {
+    doc: null,      // the frame's document the patches apply to
+    base: null,     // the render that document shows, untouched by scripts
+    timer: null, busy: false, again: false,
+    stale: false,   // a change that couldn't be shown yet
+    ownClick: false // the editor is clicking in the page itself
+  };
+  function liveReady() {
+    try {
+      return !!P.base && frame.contentDocument === P.doc && frame.contentWindow.location.pathname === previewUrl();
+    } catch (_) { return false; }
+  }
+  // While typing goes on, a render every moment rather than one at the end.
+  function scheduleLive() {
+    if (P.timer) return;
+    P.timer = setTimeout(function () { P.timer = null; renderLive(); }, 50);
+  }
+  function renderLive() {
+    if (P.busy) { P.again = true; return; }
+    if (!liveReady()) { P.stale = true; return; }
+    var doc = P.doc;
+    P.busy = true;
+    P.stale = false;
+    fetch(previewUrl(), {
+      method: "POST",
+      headers: { "X-CSRF": F.csrf, "Content-Type": "application/json", "Accept": "text/html" },
+      body: JSON.stringify(E.doc)
+    }).then(function (resp) {
+      // A draft that doesn't validate keeps the last good preview; the save
+      // says what is wrong.
+      if (!resp.ok) { P.stale = true; return null; }
+      return resp.text();
+    }).then(function (html) {
+      if (html && P.doc === doc) applyRender(doc, html);
+    }).catch(function () { P.stale = true; }).finally(function () {
+      P.busy = false;
+      if (P.again) { P.again = false; renderLive(); }
+    });
+  }
+
+  function applyRender(doc, html) {
+    var next = new DOMParser().parseFromString(html, "text/html").documentElement;
+    // The page's own mode, or whether it has a switch, changed: that is the
+    // head script's to apply, so the page loads again.
+    if (rootAttrs(P.base) !== rootAttrs(next)) { P.base = null; refreshPreview(); return; }
+    var touched = [];
+    var ok = patchKids(doc.documentElement, P.base, next, touched);
+    P.base = next;
+    if (!ok) { P.base = null; refreshPreview(); return; }
+    // What changed stays in sight: if it is off screen, the preview scrolls
+    // just enough to show it; otherwise nothing moves.
+    var win = doc.defaultView;
+    for (var i = 0; i < touched.length; i++) {
+      var node = touched[i];
+      if (!node.isConnected || !doc.body.contains(node) || !node.getClientRects().length) continue;
+      var r = node.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > win.innerHeight) node.scrollIntoView({ block: "nearest" });
+      break;
+    }
+  }
+  function rootAttrs(root) {
+    return Array.prototype.filter.call(root.attributes, function (a) { return a.name !== "data-theme"; })
+      .map(function (a) { return a.name + "=" + a.value; }).sort().join(" ");
+  }
+  // The editor's own nodes in the page (data-ed) are not part of the render.
+  function kids(node) {
+    return Array.prototype.filter.call(node.childNodes, function (n) {
+      return !(n.nodeType === 1 && n.hasAttribute("data-ed"));
+    });
+  }
+  // Brings live's children from old's to fresh's. False when live's children
+  // don't line up with old's (a script added some), for the caller to
+  // replace live whole.
+  function patchKids(live, old, fresh, touched) {
+    var l = kids(live), o = old.childNodes, n = fresh.childNodes;
+    if (l.length !== o.length) return false;
+    var start = 0;
+    while (start < o.length && start < n.length && o[start].isEqualNode(n[start])) start++;
+    var oEnd = o.length, nEnd = n.length;
+    while (oEnd > start && nEnd > start && o[oEnd - 1].isEqualNode(n[nEnd - 1])) { oEnd--; nEnd--; }
+    var both = Math.min(oEnd, nEnd) - start, after = l[oEnd] || null, i;
+    for (i = 0; i < both; i++) {
+      if (!patchNode(l[start + i], o[start + i], n[start + i], touched)) return false;
+    }
+    for (i = start + both; i < oEnd; i++) l[i].remove();
+    for (i = start + both; i < nEnd; i++) {
+      var added = live.ownerDocument.importNode(n[i], true);
+      live.insertBefore(added, after);
+      enhance(added, touched);
+    }
+    return true;
+  }
+  function patchNode(live, old, fresh, touched) {
+    if (old.isEqualNode(fresh)) return true;
+    if (live.nodeType !== fresh.nodeType || live.nodeName !== fresh.nodeName || old.nodeName !== fresh.nodeName) {
+      return replaceNode(live, fresh, touched);
+    }
+    if (fresh.nodeType !== 1) {
+      if (live.nodeValue !== fresh.nodeValue) {
+        live.nodeValue = fresh.nodeValue;
+        if (live.parentNode) touched.push(live.parentNode);
+      }
+      return true;
+    }
+    syncAttrs(live, old, fresh);
+    return patchKids(live, old, fresh, touched) || replaceNode(live, fresh, touched);
+  }
+  function replaceNode(live, fresh, touched) {
+    // The page's frame itself is never swapped; the caller reloads instead.
+    if (/^(HTML|HEAD|BODY)$/.test(live.nodeName)) return false;
+    var node = live.ownerDocument.importNode(fresh, true);
+    live.replaceWith(node);
+    enhance(node, touched);
+    return true;
+  }
+  function enhance(node, touched) {
+    if (node.nodeType !== 1) { if (node.parentNode) touched.push(node.parentNode); return; }
+    touched.push(node);
+    var site = node.ownerDocument.defaultView.FlatoutSite;
+    if (site) site.enhance(node);
+  }
+  // Only the attributes the render changed, so the ones the site's script
+  // set stay; classes one by one, for the same reason.
+  function syncAttrs(live, old, fresh) {
+    Array.prototype.forEach.call(old.attributes, function (a) {
+      if (!fresh.hasAttribute(a.name)) live.removeAttribute(a.name);
+    });
+    Array.prototype.forEach.call(fresh.attributes, function (a) {
+      var before = old.getAttribute(a.name);
+      if (before === a.value) return;
+      if (a.name !== "class") { live.setAttribute(a.name, a.value); return; }
+      var was = (before || "").split(/\s+/).filter(Boolean), now = a.value.split(/\s+/).filter(Boolean);
+      was.forEach(function (c) { if (now.indexOf(c) === -1) live.classList.remove(c); });
+      now.forEach(function (c) { if (was.indexOf(c) === -1) live.classList.add(c); });
+    });
+  }
+
+  /* ——— Picking in the preview ——— */
+  // A click on a part of the preview opens that part here, at the field
+  // whose text was clicked, unfolded and focused. A link, an install button
+  // or a screenshot doesn't act on that click; with Ctrl or Cmd held, the
+  // click does what it does for a visitor (a link opens in a new tab). The
+  // part the pointer is over is outlined.
+  var PICK_STYLE = "[data-ed-hover]{outline:2px solid #FFC400 !important;outline-offset:3px;cursor:pointer}";
+  // Inside these, a click does what it does on the site and picks nothing.
+  var PICK_IGNORE = "[data-install-close], .lightbox, .docs-search, [data-docs-menu], [data-docs-search]";
+  function bindPicking(doc) {
+    var linksOut = function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || a.getAttribute("href").charAt(0) === "#") return;
+      e.preventDefault();
+      window.open(a.href, "_blank", "noopener");
+    };
+    // The Design page's preview is for looking at: links open in a new tab.
+    if (E.scope === "theme") { doc.addEventListener("click", linksOut); return; }
+    doc.head.appendChild(el("style", { "data-ed": "", text: PICK_STYLE }));
+    var hovered = null;
+    function mark(node) {
+      if (hovered === node) return;
+      if (hovered) hovered.removeAttribute("data-ed-hover");
+      hovered = node;
+      if (node) node.setAttribute("data-ed-hover", "");
+    }
+    doc.addEventListener("mouseover", function (e) {
+      var hit = e.ctrlKey || e.metaKey || !e.target.closest || e.target.closest(PICK_IGNORE) ? null : resolvePick(e.target);
+      mark(hit && hit.el);
+    });
+    doc.documentElement.addEventListener("mouseleave", function () { mark(null); });
+    doc.addEventListener("keydown", function (e) { if (e.key === "Control" || e.key === "Meta") mark(null); });
+    // Capturing, so the site's own handlers on links and buttons don't run.
+    doc.addEventListener("click", function (e) {
+      if (P.ownClick) return;
+      if (e.ctrlKey || e.metaKey) { linksOut(e); return; }
+      if (!e.target.closest || e.target.closest(PICK_IGNORE)) return;
+      if (e.target.closest("a[href], [data-install-open], [data-zoom]")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      var hit = resolvePick(e.target);
+      if (hit) openPicked(hit);
+    }, true);
+  }
+
+  // What a click on node means: { view, path (of the field, or null), el (the
+  // element that shows it) }, or null for nothing editable.
+  function resolvePick(node) {
+    var region = regionOf(node);
+    if (!region) return null;
+    var cands = pickCandidates(region.roots);
+    var hit = matchImage(node, cands) || matchText(node, region.el, cands);
+    if (hit) {
+      var view = viewFor(hit.path);
+      if (view) return { view: view, path: hit.path, el: hit.el };
+    }
+    return region.view ? { view: region.view, path: null, el: region.el } : null;
+  }
+  // The part of the page node is in, the parts of the document whose fields
+  // it can show (most likely first), and the part to open if no field fits.
+  function regionOf(node) {
+    var shared = [["app"], ["images"], ["pages"], ["docs"]];
+    var sec = node.closest("[data-section]");
+    if (sec) {
+      var at = -1;
+      E.doc.sections.forEach(function (x, i) { if (x.id === sec.getAttribute("data-section")) at = i; });
+      if (at === -1) return null;
+      return { el: sec, roots: [["sections", at], ["images"]], view: { kind: "section", obj: E.doc.sections[at] } };
+    }
+    var modal = node.closest(".modal[data-install-channel]");
+    if (modal) {
+      return { el: modal.querySelector(".modal__dialog") || modal, roots: [["install"], ["app"], ["images"]],
+               view: { kind: "group", key: "install" } };
+    }
+    var nav = node.closest("header.nav");
+    if (nav) return { el: nav, roots: [["nav"]].concat(shared), view: { kind: "group", key: "nav" } };
+    var foot = node.closest("footer.footer");
+    if (foot) return { el: foot, roots: [["footer"]].concat(shared), view: { kind: "group", key: "footer" } };
+    // The page's own content: a page, the docs, or a guide.
+    var path = node.ownerDocument.defaultView.location.pathname.replace(/^\/admin\/preview/, "");
+    var main = node.closest("main, .docs, [data-docs]") || node.ownerDocument.body;
+    if (/^\/docs\/./.test(path)) {
+      var slug = decodeURIComponent(path.slice(6));
+      var g = -1;
+      E.doc.docs.guides.forEach(function (x, i) { if (x.slug === slug) g = i; });
+      return { el: main, roots: g === -1 ? [["docs"]] : [["docs", "guides", g], ["docs"]],
+               view: g === -1 ? { kind: "docs" } : { kind: "guide", obj: E.doc.docs.guides[g] } };
+    }
+    if (path === "/docs") return { el: main, roots: [["docs"]], view: { kind: "docs" } };
+    if (path.length > 1) {
+      var pslug = decodeURIComponent(path.slice(1));
+      var p = -1;
+      E.doc.pages.forEach(function (x, i) { if (x.slug === pslug) p = i; });
+      if (p !== -1) return { el: main, roots: [["pages", p]], view: { kind: "page", obj: E.doc.pages[p] } };
+    }
+    return null;
+  }
+  // The schema of the field at a path in the document.
+  function schemaAt(path) {
+    var f, rest;
+    if (path[0] === "sections") {
+      var sec = E.doc.sections[path[1]];
+      f = sec && S.section_types[sec.type] ? { type: "group", fields: S.section_types[sec.type].fields } : null;
+      rest = path.slice(2);
+    } else {
+      f = { type: "group", fields: S.document.fields };
+      rest = path;
+    }
+    rest.forEach(function (k) {
+      f = !f ? null : f.type === "group" ? f.fields[k] : f.type === "list" ? f.item : null;
+    });
+    return f || null;
+  }
+  // Every text and image field under the roots, with its text as matched.
+  // Fields outside the first root (the region's own part) only count when
+  // they match exactly.
+  function pickCandidates(roots) {
+    var out = [], exact = false;
+    function walk(value, path, f) {
+      if (!f || value == null) return;
+      if (f.type === "group") {
+        Object.keys(f.fields).forEach(function (k) { walk(value[k], path.concat([k]), f.fields[k]); });
+      } else if (f.type === "list") {
+        if (Array.isArray(value)) value.forEach(function (v, i) { walk(v, path.concat([i]), f.item); });
+      } else if (typeof value === "string" && value) {
+        if (f.type === "image" || f.type === "icon") out.push({ path: path, image: value });
+        else if (f.type === "text" || f.type === "textarea" || f.type === "markdown") {
+          var parts = textParts(value);
+          if (parts.length) out.push({ path: path, parts: parts, whole: parts.join(""), exact: exact });
+        }
+      }
+    }
+    roots.forEach(function (root, i) {
+      exact = i > 0;
+      walk(getAt(E.doc, root), root, schemaAt(root));
+    });
+    return out;
+  }
+  // A field's text as letters and digits only, in runs split where a
+  // placeholder other than the app's name stands (its value isn't known here).
+  function textParts(value) {
+    var plain = filled(value)
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")   // images: their description
+      .replace(/\]\([^)]*\)/g, "]")              // links: their text
+      .replace(/<[^>]+>/g, " ");
+    return plain.split(/\{[a-z_]+\}/).map(normText).filter(Boolean);
+  }
+  function normText(t) { return String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""); }
+
+  function matchImage(node, cands) {
+    var img = node.closest("img, picture");
+    if (!img) return null;
+    var pic = img.closest("picture") || img;
+    var srcs = [];
+    pic.querySelectorAll("img, source").forEach(function (n) {
+      srcs.push(n.getAttribute("src"), n.getAttribute("srcset"));
+    });
+    if (img.tagName === "IMG") srcs.push(img.getAttribute("src"));
+    var hit = cands.filter(function (c) { return c.image && srcs.indexOf(c.image) !== -1; })[0];
+    return hit ? { path: hit.path, el: pic } : null;
+  }
+  // From the element clicked outward, the first that shows a field's text:
+  // all of it, a paragraph of it, or it and a little more around it.
+  var INLINE = /^(EM|STRONG|B|I|CODE|MARK|KBD|S|U|SUB|SUP|SMALL|ABBR|svg|path|circle|rect|g|use)$/;
+  function matchText(node, stop, cands) {
+    var texts = cands.filter(function (c) { return c.parts; });
+    for (var at = node; at && at.nodeType === 1; at = at.parentElement) {
+      // Inside running text, a word in bold or a link is part of its paragraph.
+      var inline = INLINE.test(at.tagName) ||
+        (at.tagName === "A" && at.parentElement && /^(P|LI|TD|DD|BLOCKQUOTE)$/.test(at.parentElement.tagName));
+      if (!inline) {
+        var t = normText(at.textContent);
+        if (t) {
+          var best = null, bestScore = 0;
+          texts.forEach(function (c) {
+            var score = 0;
+            if (c.whole === t) score = 3;
+            else if (c.exact) score = 0;
+            else if (t.length >= 3 && (c.whole.indexOf(t) !== -1 || c.parts.some(function (p) { return p.indexOf(t) !== -1; }))) score = 2;
+            else if (inOrder(t, c.parts) && c.whole.length / t.length >= 0.3) score = 1 + c.whole.length / t.length / 2;
+            if (score > bestScore) { best = c; bestScore = score; }
+          });
+          if (best) return { path: best.path, el: at };
+        }
+      }
+      if (at === stop) break;
+    }
+    return null;
+  }
+  function inOrder(text, parts) {
+    var from = 0;
+    return parts.every(function (p) {
+      var i = text.indexOf(p, from);
+      if (i === -1) return false;
+      from = i + p.length;
+      return true;
+    });
+  }
+
+  function viewFor(path) {
+    if (path[0] === "sections") return E.doc.sections[path[1]] ? { kind: "section", obj: E.doc.sections[path[1]] } : null;
+    if (path[0] === "pages") return path.length > 1 ? { kind: "page", obj: E.doc.pages[path[1]] } : null;
+    if (path[0] === "docs") {
+      return path[1] === "guides" && path.length > 2 ? { kind: "guide", obj: E.doc.docs.guides[path[2]] } : { kind: "docs" };
+    }
+    return GROUPS.some(function (g) { return g[0] === path[0]; }) ? { kind: "group", key: path[0] } : null;
+  }
+  function scopeOf(view) {
+    return view.kind === "page" ? "pages" : (view.kind === "guide" || view.kind === "docs") ? "docs" : "site";
+  }
+  function sameView(a, b) {
+    return !!a && !!b && a.kind === b.kind && a.key === b.key && a.obj === b.obj;
+  }
+  var SCOPE_URLS = { site: "/admin/site", pages: "/admin/pages", docs: "/admin/docs" };
+  function openPicked(hit) {
+    var scope = scopeOf(hit.view);
+    if (scope !== E.scope) {
+      // Another editor page has it: go there once the draft is saved, and
+      // open the field there.
+      try { sessionStorage.setItem("ed-focus", JSON.stringify(hit.path)); } catch (_) {}
+      flush().catch(function () {}).then(function () {
+        location.href = SCOPE_URLS[scope] + hashFor(hit.view);
+      });
+      return;
+    }
+    if (!sameView(hit.view, E.view)) show(hit.view, false, { fromPreview: true });
+    if (hit.path) focusField(hit.path);
+  }
+  // Unfolds what holds the field, scrolls it into view, focuses it and
+  // marks it for a moment.
+  function focusField(path) {
+    var box = null, p = path.slice();
+    while (p.length && !(box = panel.querySelector('[data-path="' + CSS.escape(pathKey(p)) + '"]'))) p.pop();
+    if (!box) return;
+    for (var d = box; d && d !== panel; d = d.parentElement) {
+      if (d.tagName === "DETAILS" && !d.open) d.open = true;
+    }
+    var input = box.matches("input, textarea, select") ? box
+      : box.querySelector("input:not([type=hidden]):not([type=checkbox]), textarea, select, button.ed-icon-current, button");
+    box.scrollIntoView({ block: "center", behavior: "smooth" });
+    box.classList.remove("is-picked");
+    void box.offsetWidth;
+    box.classList.add("is-picked");
+    setTimeout(function () { box.classList.remove("is-picked"); }, 1600);
+    if (input) input.focus({ preventScroll: true });
+  }
+
   /* ——— Loading and routing ——— */
   function load() {
     status("");
@@ -493,6 +906,9 @@
       E.hasChanges = data.has_unpublished_changes;
       updateButtons();
       route();
+      var focus = null;
+      try { focus = JSON.parse(sessionStorage.getItem("ed-focus") || "null"); sessionStorage.removeItem("ed-focus"); } catch (_) {}
+      if (Array.isArray(focus)) focusField(focus);
     }).catch(function (err) {
       panel.innerHTML = "";
       panel.appendChild(el("p", { class: "form-error", text: err.message }));
@@ -524,7 +940,9 @@
     if (view.kind === "docs") return "#settings";
     return "";
   }
-  function show(view, initial) {
+  // opts.fromPreview: opened by a click in the preview, which stays where it is.
+  function show(view, initial, opts) {
+    var fromPreview = !!(opts && opts.fromPreview);
     var previous = E.view;
     var shownUrl = previewUrl();
     E.view = view;
@@ -537,11 +955,11 @@
                       (previous && view.kind === "page" && previous.obj !== view.obj) ||
                       previewUrl() !== shownUrl;
     var target = view.kind === "section" ? view.obj.id : view.kind === "group" ? ({ footer: "footer", nav: "top-of-page" }[view.key] || null) : null;
-    if (initial || pageChanged || (view.kind === "group" && view.key === "install") ||
-        (previous && previous.kind === "group" && previous.key === "install")) {
-      refreshPreview(target);
-    } else if (target) {
-      scrollPreviewTo(target);
+    if (initial || pageChanged) {
+      refreshPreview(fromPreview ? null : target);
+    } else {
+      syncInstallDialog();
+      if (target && !fromPreview) scrollPreviewTo(target);
     }
   }
   window.addEventListener("hashchange", function () { if (E.doc) route(); });

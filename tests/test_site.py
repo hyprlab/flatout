@@ -122,6 +122,18 @@ def test_markdown_is_sanitized(client, csrf, admin):
     assert 'href="https://example.org" target="_blank"' in body
 
 
+def test_the_preview_renders_an_unsaved_draft(client, csrf, admin):
+    doc = client.get("/api/v1/site?version=draft").get_json()["document"]
+    doc["sections"][0]["title"] = "Typed but not saved"
+    body = client.post("/admin/preview", json=doc, headers=h(csrf)).data.decode()
+    assert "Typed but not saved" in body
+    # Nothing was saved, and a draft that doesn't validate is refused.
+    assert b"Typed but not saved" not in client.get("/admin/preview").data
+    doc["sections"][0]["title"] = 5
+    resp = client.post("/admin/preview", json=doc, headers=h(csrf))
+    assert resp.status_code == 422 and resp.get_json()["errors"]
+
+
 def test_the_sanitizer_closes_what_input_left_open():
     from flatout.sanitize import sanitize_html
     assert sanitize_html("<blockquote><pre>unfinished") == "<blockquote><pre>unfinished</pre></blockquote>"

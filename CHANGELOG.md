@@ -6,6 +6,15 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- A click on any part of the editor's preview opens that part in the editor,
+  scrolled to the field that holds it. Ctrl or Cmd and a click acts as it
+  would for a visitor.
+
+### Changed
+- The editor's preview shows text as it is typed, without reloading,
+  flashing or losing its place.
+
 ## [2.8.0] — 2026-11-29
 
 ### Added

@@ -99,7 +99,10 @@ Everything on the homepage is set in the admin; there is no template to edit.
 
 Every change saves to a draft at once, and the preview beside the form shows
 the draft as visitors will see it, at desktop, tablet or phone width and in
-either color mode. **Publish** makes it live. **History** lists every
+either color mode. Text shows in the preview as it is typed, and the preview
+stays where it is. A click on any part of the preview opens that part in the
+editor at the field that holds it; with Ctrl or Cmd held, a click acts as it
+would for a visitor, so a link opens in a new tab. **Publish** makes it live. **History** lists every
 published version; restoring one puts it in the draft for review.
 
 Text can use placeholders, filled in when the page is shown: `{app_name}`,

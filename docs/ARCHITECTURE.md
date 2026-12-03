@@ -91,7 +91,17 @@ same validation and with the same error messages.
 **The theme is CSS variables.** The site's stylesheet only uses tokens; the
 page head carries a small `<style>` with the theme's values for light and
 dark. Changing a color is a change to the document, not to a file, and the
-preview shows it on the next save.
+preview shows it at once.
+
+**The preview is patched, not reloaded.** A moment after each change the
+editor posts the draft in memory to the preview's own address, which renders
+it without saving, and applies the difference to the page in the frame. It
+diffs the new render against the previous render, not against the page, so
+what `site.js` did to the page (reveals, code coloring, an open dialog) stays
+wherever the render didn't change; a part that did change comes in new and
+`FlatoutSite.enhance` sets it up. A click in the preview is matched back to
+the field whose text it shows, by comparing the clicked element's text with
+the draft's.
 
 **Repository work runs in its own thread.** Importing a bundle and writing
 static deltas take seconds to minutes, and an OSTree repository takes one

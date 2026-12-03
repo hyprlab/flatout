@@ -927,6 +927,9 @@ input.switch:checked::after { transform: translateX(14px); }
   padding: 8px 10px; font: inherit; font-size: 14px; color: var(--ink);
 }
 .ed-field textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+/* A field opened by a click in the preview, marked for a moment. */
+.is-picked { animation: ed-picked 1.6s ease-out; border-radius: var(--radius-sm); }
+@keyframes ed-picked { 0%, 35% { box-shadow: 0 0 0 3px var(--accent); background: var(--wash); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
 .ed-field textarea.ed-md { font-family: var(--mono); font-size: 13px; }
 .ed-field input:focus, .ed-field textarea:focus, .ed-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--wash); }
 .ed-hint { font-size: 12px; margin-top: 1px; }

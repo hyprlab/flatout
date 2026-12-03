@@ -7,7 +7,7 @@ anything the admin can do can be automated too.
 """
 import json
 
-from flask import Blueprint, abort, redirect, render_template, url_for
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from . import checklist, docs, public, site, site_schema
@@ -90,10 +90,25 @@ def media_library():
     return _page("admin/media.html", "media", "Media")
 
 
-@bp.route("/preview")
+def _draft() -> dict:
+    """The draft a preview shows: the saved one, or, for a POST, the editor's
+    copy as it is now, saved or not. The editor renders each change that way
+    and patches it into the pane, so typing shows at once without a reload."""
+    if request.method == "POST":
+        return site.clean(request.get_json(silent=True))
+    return site.get("draft")
+
+
+@bp.errorhandler(site_schema.Invalid)
+def _invalid_draft(err: site_schema.Invalid):
+    # The editor keeps the last good preview; the save says what is wrong.
+    return jsonify(error=err.errors[0]["message"], errors=err.errors), 422
+
+
+@bp.route("/preview", methods=["GET", "POST"])
 def preview():
     """The draft homepage, for the editor's preview pane."""
-    return public.render_home(site.get("draft"), preview=True)
+    return public.render_home(_draft(), preview=True)
 
 
 @bp.route("/preview/status/<state>")
@@ -107,10 +122,10 @@ def preview_status(state):
     return resp
 
 
-@bp.route("/preview/docs")
+@bp.route("/preview/docs", methods=["GET", "POST"])
 def preview_docs():
     """The draft documentation's index, published or not."""
-    return docs.render_index(site.get("draft"), preview=True)
+    return docs.render_index(_draft(), preview=True)
 
 
 @bp.route("/preview/docs/search.json")
@@ -118,17 +133,17 @@ def preview_docs_search():
     return docs.search_index(site.get("draft"), preview=True)
 
 
-@bp.route("/preview/docs/<slug>")
+@bp.route("/preview/docs/<slug>", methods=["GET", "POST"])
 def preview_guide(slug):
-    resp = docs.render_guide(site.get("draft"), slug, preview=True)
+    resp = docs.render_guide(_draft(), slug, preview=True)
     if resp is None:
         abort(404)
     return resp
 
 
-@bp.route("/preview/<slug>")
+@bp.route("/preview/<slug>", methods=["GET", "POST"])
 def preview_page(slug):
-    resp = public.render_page(site.get("draft"), slug, preview=True)
+    resp = public.render_page(_draft(), slug, preview=True)
     if resp is None:
         abort(404)
     return resp
