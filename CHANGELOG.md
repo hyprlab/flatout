@@ -6,6 +6,12 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Every homepage section but the hero can have a tinted background: feature
+  cards, screenshots, the highlight band, the install guide, what's new and
+  questions join the sections that had it. People sections, always tinted
+  until now, can turn it off.
+
 ## [2.9.0] — 2026-12-03
 
 ### Added

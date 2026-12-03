@@ -290,6 +290,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                                    help="A link at the foot of the card. The links of cards side by side line up."),
                 "link_url": url("Link", help="#install opens the install dialog."),
             }), max=24, item_label="card", title_field="title"),
+            "tinted": boolean("Tinted background"),
         },
     ),
     "gallery": SectionType(
@@ -313,6 +314,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                                  help="In the one-row layout: its width against the others' (1000 and 1325 make "
                                       "the second 1.325 times as wide). 0 sizes it by its picture's shape."),
             }), max=12, item_label="screenshot", title_field="title"),
+            "tinted": boolean("Tinted background"),
         },
     ),
     "band": SectionType(
@@ -327,6 +329,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             }), max=8, item_label="point", title_field="title"),
             "stat_value": text("Big number", max=12, help="Leave empty to hide the card."),
             "stat_label": text("Label under it", max=120),
+            "tinted": boolean("Tinted background", help="The tint of the other sections and dark text, instead of the band color."),
         },
     ),
     "text": SectionType(
@@ -389,6 +392,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             }), max=6, item_label="block", title_field="text",
                 help="Text and buttons in turn, after everything above: a word on bug reports and its "
                      "button, then one on donations and its button."),
+            "tinted": boolean("Tinted background"),
         },
     ),
     "beta": SectionType(
@@ -430,6 +434,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             "notes_label": text("Button to all release notes", "All release notes", max=60,
                                 help="Under the list, to the release notes page (under Pages), while it is "
                                      "published. Leave empty to hide the button."),
+            "tinted": boolean("Tinted background"),
         },
     ),
     "docker": SectionType(
@@ -462,6 +467,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                 "question": text("Question", max=200),
                 "answer": markdown("Answer", max=4000),
             }), max=40, item_label="question", title_field="question"),
+            "tinted": boolean("Tinted background"),
         },
     ),
     "people": SectionType(
@@ -475,6 +481,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                 "note": markdown("What they did", max=400),
             }), max=100, item_label="person", title_field="name"),
             "after": markdown("Text after the list", max=2000),
+            "tinted": boolean("Tinted background", True),
         },
     ),
     "cta": SectionType(

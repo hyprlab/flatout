@@ -1,5 +1,5 @@
 {% from "site/macros.html" import head %}
-<section id="{{ sec.id }}" class="section section--features" data-section="{{ sec.id }}">
+<section id="{{ sec.id }}" class="section section--features{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container">
     {{ head(s, sec) }}
     <div class="grid grid--{{ sec.columns }}">

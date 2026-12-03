@@ -154,6 +154,18 @@ def test_a_feature_card_link_sits_at_its_foot(client, csrf, admin):
     assert body.count('class="card__link"') == 2
 
 
+def test_every_section_but_the_hero_can_be_tinted():
+    types = site_schema.schema_json()["section_types"]
+    assert "tinted" not in types["hero"]["fields"]
+    assert all("tinted" in t["fields"] for name, t in types.items() if name != "hero")
+
+
+def test_a_tinted_features_section_and_band(client, csrf, admin):
+    client.patch("/api/v1/site/sections/features", json={"tinted": True}, headers=h(csrf))
+    body = client.get("/admin/preview").data.decode()
+    assert 'class="section section--features section--tint"' in body
+
+
 def test_the_sanitizer_closes_what_input_left_open():
     from flatout.sanitize import sanitize_html
     assert sanitize_html("<blockquote><pre>unfinished") == "<blockquote><pre>unfinished</pre></blockquote>"

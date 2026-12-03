@@ -1,5 +1,5 @@
 {% from "site/macros.html" import buttons, download, command %}
-<section id="{{ sec.id }}" class="section" data-section="{{ sec.id }}">
+<section id="{{ sec.id }}" class="section{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container cta">
     {%- if sec.show_icon %}<img class="cta__icon reveal-me" src="{{ s.icon_url }}" alt="" width="88" height="88">{% endif %}
     {%- if sec.title %}<h2 class="section__title reveal-me">{{ s.fill(sec.title) }}</h2>{% endif %}

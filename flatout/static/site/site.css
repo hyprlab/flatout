@@ -548,6 +548,9 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   background: var(--band-bg);
   color: var(--band-ink);
 }
+/* A tinted band takes the other sections' tint, and their text color. */
+.band.section--tint { --band-bg: var(--tint-strong); --band-ink: var(--ink); }
+.band.section--tint .eyebrow--light { color: var(--accent); }
 .band--legacy {
   color: var(--band-ink);
   background: var(--band-bg);

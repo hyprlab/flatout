@@ -1,4 +1,4 @@
-<section id="{{ sec.id }}" class="band" data-section="{{ sec.id }}">
+<section id="{{ sec.id }}" class="band{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container band__inner{% if not sec.stat_value %} band__inner--solo{% endif %}">
     <div class="band__text reveal-me">
       {%- if sec.eyebrow %}<p class="eyebrow eyebrow--light">{{ s.fill(sec.eyebrow) }}</p>{% endif %}

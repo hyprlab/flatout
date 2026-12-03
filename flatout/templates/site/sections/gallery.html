@@ -10,7 +10,7 @@
   {%- set r = item.share or ((s.image_ratio(item.image) or 0) * 1000) %}
   {%- if r %}{% set ns.cols = ns.cols + [r] %}{% else %}{% set ns.row = false %}{% endif %}
 {%- endfor %}{% endif %}
-<section id="{{ sec.id }}" class="section{% if sec.joined %} section--joined{% endif %}" data-section="{{ sec.id }}">
+<section id="{{ sec.id }}" class="section{% if sec.joined %} section--joined{% endif %}{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container">
     {{ head(s, sec) }}
     {%- if ns.row %}

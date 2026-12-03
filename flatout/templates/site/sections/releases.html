@@ -2,7 +2,7 @@
 {%- set entries = s.repo.history if sec.channel == 'all' else s.repo.history|selectattr('channel', 'equalto', 'stable')|list %}
 {%- set notes_label = s.section_value(sec, 'notes_label') %}
 {%- set notes_url = s.release_notes_url() %}
-<section id="{{ sec.id }}" class="section" data-section="{{ sec.id }}">
+<section id="{{ sec.id }}" class="section{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container narrow">
     {{ head(s, sec) }}
     <ol class="releases">
