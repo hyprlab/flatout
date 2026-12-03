@@ -10,6 +10,8 @@ All notable changes to Flatout are documented here. The format follows
 - A click on any part of the editor's preview opens that part in the editor,
   scrolled to the field that holds it. Ctrl or Cmd and a click acts as it
   would for a visitor.
+- Feature cards have a link of their own, set at the foot of the card so the
+  links of cards side by side line up.
 - Every text box of more than one line takes Markdown and basic HTML tags:
   introductions, subheadings, captions, notes, guide summaries, and the
   messages of the page-not-found and site status pages.

@@ -1366,6 +1366,10 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 @media (max-width: 520px) { .grid--2, .grid--3, .grid--4 { grid-template-columns: 1fr; } }
 .card__body p { margin: 0; color: var(--ink-soft); font-size: .97rem; }
 .card__body p + p { margin-top: 8px; }
+/* A card's own link sits at its foot, so the links of a row line up
+   however long each card's text runs. */
+.section--features .card { display: flex; flex-direction: column; }
+.card__link { margin-top: auto; padding-top: 14px; align-self: flex-start; font-weight: 600; font-size: .97rem; }
 
 /* Text and call-to-action blocks. */
 .text-block--center { text-align: center; }

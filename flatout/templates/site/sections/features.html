@@ -8,6 +8,11 @@
         {%- if card.icon %}<div class="card__icon" style="--c: var(--c-{{ card.color }}); --ci: var(--c-{{ card.color }}-ink)">{{ s.icon(card.icon) }}</div>{% endif %}
         {%- if card.title %}<h3>{{ s.fill(card.title) }}</h3>{% endif %}
         <div class="card__body">{{ s.md(card.body) }}</div>
+        {%- set href = s.link(card.get('link_url')) %}
+        {%- if href and card.get('link_label') %}
+        <a class="card__link" href="{{ href }}"
+          {%- if href == '#install' %} data-install-open{% elif href.startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ s.fill(card.link_label) }}&nbsp;→</a>
+        {%- endif %}
       </article>
       {%- endfor %}
     </div>

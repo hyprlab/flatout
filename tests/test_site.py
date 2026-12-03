@@ -142,6 +142,18 @@ def test_multiline_text_takes_markdown_and_html(client, csrf, admin):
     assert site_schema.schema_json()["section_types"]["hero"]["fields"]["subtitle"]["type"] == "markdown"
 
 
+def test_a_feature_card_link_sits_at_its_foot(client, csrf, admin):
+    client.patch("/api/v1/site/sections/features", json={"cards": [
+        {"icon": "bolt", "color": "blue", "title": "A", "body": "x", "link_label": "Get it", "link_url": "#install"},
+        {"icon": "bolt", "color": "blue", "title": "B", "body": "y", "link_label": "Docs", "link_url": "https://example.org"},
+        {"icon": "bolt", "color": "blue", "title": "C", "body": "z", "link_label": "", "link_url": "https://example.org"},
+    ]}, headers=h(csrf))
+    body = client.get("/admin/preview").data.decode()
+    assert '<a class="card__link" href="#install" data-install-open>Get it&nbsp;→</a>' in body
+    assert '<a class="card__link" href="https://example.org" target="_blank" rel="noopener">Docs&nbsp;→</a>' in body
+    assert body.count('class="card__link"') == 2
+
+
 def test_the_sanitizer_closes_what_input_left_open():
     from flatout.sanitize import sanitize_html
     assert sanitize_html("<blockquote><pre>unfinished") == "<blockquote><pre>unfinished</pre></blockquote>"

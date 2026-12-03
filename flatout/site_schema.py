@@ -286,6 +286,9 @@ SECTION_TYPES: dict[str, SectionType] = {
                 "color": select("Icon color", PALETTE, "purple"),
                 "title": text("Title", max=120),
                 "body": markdown("Text", max=1200),
+                "link_label": text("Link label", max=60,
+                                   help="A link at the foot of the card. The links of cards side by side line up."),
+                "link_url": url("Link", help="#install opens the install dialog."),
             }), max=24, item_label="card", title_field="title"),
         },
     ),
@@ -992,7 +995,7 @@ def default_document() -> dict:
                          {"text": "Flatpak", "color": "yellow"}]),
         _section("features", "features",
                  title="What it does",
-                 cards=[
+                 cards=[dict(card, link_label="", link_url="") for card in [
                      {"icon": "bolt", "color": "purple", "title": "Fast",
                       "body": "Say what makes it quick to start and pleasant to use."},
                      {"icon": "palette", "color": "blue", "title": "Looks at home",
@@ -1001,7 +1004,7 @@ def default_document() -> dict:
                       "body": "Say what it does, and doesn't do, with the user's data."},
                      {"icon": "refresh", "color": "yellow", "title": "Always up to date",
                       "body": "Updates arrive through Flatpak, like any other app."},
-                 ]),
+                 ]]),
         _section("screenshots", "gallery", enabled=False, title="A closer look"),
         _section("why", "band",
                  eyebrow="Why {app_name}", title="A reason to choose it.",
