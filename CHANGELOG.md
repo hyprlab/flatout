@@ -10,6 +10,9 @@ All notable changes to Flatout are documented here. The format follows
 - A click on any part of the editor's preview opens that part in the editor,
   scrolled to the field that holds it. Ctrl or Cmd and a click acts as it
   would for a visitor.
+- Every text box of more than one line takes Markdown and basic HTML tags:
+  introductions, subheadings, captions, notes, guide summaries, and the
+  messages of the page-not-found and site status pages.
 
 ### Changed
 - The editor's preview shows text as it is typed, without reloading,

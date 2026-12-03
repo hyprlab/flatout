@@ -134,6 +134,14 @@ def test_the_preview_renders_an_unsaved_draft(client, csrf, admin):
     assert resp.status_code == 422 and resp.get_json()["errors"]
 
 
+def test_multiline_text_takes_markdown_and_html(client, csrf, admin):
+    client.patch("/api/v1/site/sections/top", json={"subtitle": "One **bold**.\n\nTwo <em>em</em><script>x</script>"},
+                 headers=h(csrf))
+    body = client.get("/admin/preview").data.decode()
+    assert "One <strong>bold</strong>.<br><br>Two <em>em</em>" in body and "<script>x" not in body
+    assert site_schema.schema_json()["section_types"]["hero"]["fields"]["subtitle"]["type"] == "markdown"
+
+
 def test_the_sanitizer_closes_what_input_left_open():
     from flatout.sanitize import sanitize_html
     assert sanitize_html("<blockquote><pre>unfinished") == "<blockquote><pre>unfinished</pre></blockquote>"

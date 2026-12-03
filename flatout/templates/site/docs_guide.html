@@ -2,7 +2,7 @@
     list of its headings beside it (docs.py). -#}
 {% extends "site/docs_frame.html" %}
 {% block title %}{{ guide.title }} · {{ docs.title }} · {{ s.fill(s.doc.app.name) }}{% endblock %}
-{% block description %}{{ guide.summary or docs.lead }}{% endblock %}
+{% block description %}{{ s.plain(guide.summary or docs.lead) }}{% endblock %}
 {% block docs_main %}
 <nav class="docs-crumbs" aria-label="Breadcrumb">
   <a href="{{ docs.url() }}">{{ docs.title }}</a>
@@ -11,7 +11,7 @@
 <article class="docs-article">
   <header class="docs-head">
     <h1 class="docs-head__title">{{ guide.title }}</h1>
-    {%- if guide.summary %}<p class="docs-head__lead">{{ guide.summary }}</p>{% endif %}
+    {%- if guide.summary %}<p class="docs-head__lead">{{ s.md_inline(guide.summary) }}</p>{% endif %}
     <p class="docs-head__meta">{{ guide.minutes }} min read{% if s.preview and not guide.published %} · not published{% endif %}</p>
   </header>
   <div class="prose docs-prose">{{ guide.html }}</div>

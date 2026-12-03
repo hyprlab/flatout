@@ -22,7 +22,7 @@
     <div class="section__head{% if whole %} reveal-me{% endif %}">
       {%- if sec.icon %}<img class="beta__icon" src="{{ sec.icon }}" alt="{{ s.fill(s.doc.app.name) }} beta app icon" width="88" height="88">{% endif %}
       {%- if sec.title %}<h2 class="section__title">{{ s.fill(sec.title) }}</h2>{% endif %}
-      {%- if sec.lead %}<p class="section__lead">{{ s.fill(sec.lead) }}</p>{% endif %}
+      {%- if sec.lead %}<p class="section__lead">{{ s.md_inline(sec.lead) }}</p>{% endif %}
       {%- if beta and (sec.show_version is not defined or sec.show_version) %}<p class="section__meta">Beta {{ versions(s.repo, beta) }}</p>{% endif %}
     </div>
     <div class="beta__body{% if whole %} reveal-me{% endif %} beta__body--button-{{ 'text' if sec.button_at == 'text' else 'warning' }}"{% if sec.width and sec.width != 712 %} style="max-width: {{ sec.width|int }}px"{% endif %}>

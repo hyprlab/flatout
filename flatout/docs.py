@@ -167,7 +167,7 @@ class Docs:
             "url": self.url(g.slug),
             "title": g.title,
             "category": g.category,
-            "summary": g.summary,
+            "summary": self.s.plain(g.summary),
             "headings": [{"id": h["id"], "text": h["text"]} for h in g.toc],
             "text": g.text[:SEARCH_TEXT_MAX],
         } for g in self.guides]

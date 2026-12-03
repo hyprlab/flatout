@@ -246,11 +246,19 @@ class Renderer:
         return Markup(re.sub(r"\*([^*\n]+)\*", r"<em>\1</em>", safe))
 
     def md_inline(self, text: str) -> Markup:
-        """Markdown for a single line: the paragraph wrapper comes off."""
+        """Markdown for text set inside a paragraph (a lead, a caption): the
+        paragraph wrapper comes off, and several paragraphs are kept apart
+        by a blank line, so the result stays valid inside the <p>."""
         html = str(self.md(text)).strip()
-        if html.startswith("<p>") and html.endswith("</p>") and html.count("<p>") == 1:
-            html = html[3:-4]
+        para = r"<p>((?:(?!</?p[\s>]).)*)</p>"
+        paras = re.findall(para, html, flags=re.S)
+        if paras and re.fullmatch(r"(?:" + para + r"\s*)+", html, flags=re.S):
+            html = "<br><br>".join(p.strip() for p in paras)
         return Markup(html)
+
+    def plain(self, text: str) -> str:
+        """Markdown as plain text, for a meta tag or a search result."""
+        return Markup(str(self.md(text))).striptags()
 
     def link(self, url: str) -> str:
         """A button or link target, with placeholders filled. #install is the

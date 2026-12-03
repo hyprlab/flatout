@@ -9,7 +9,7 @@
 <head>
   {% include "site/head.html" %}
   <title>{{ s.fill(page.title) }} · {{ app_name }}</title>
-  <meta name="description" content="{{ s.fill(page.message) }}">
+  <meta name="description" content="{{ s.plain(page.message) }}">
   {%- if state in ('unpublished', 'off') %}<meta name="robots" content="noindex">{% endif %}
 </head>
 <body class="status-body">
@@ -24,7 +24,7 @@
       <p class="status__badge"><span class="status__pulse" aria-hidden="true"></span>
         {{ {'maintenance': 'Maintenance in progress', 'off': 'Flatpak repository'}.get(state, app_name) }}</p>
       <h1 class="status__title">{{ s.fill(page.title) }}</h1>
-      {%- if page.message %}<p class="status__message">{{ s.fill(page.message) }}</p>{% endif %}
+      {%- if page.message %}<p class="status__message">{{ s.md_inline(page.message) }}</p>{% endif %}
       {%- if state == 'maintenance' %}
       <div class="status__dots" aria-hidden="true"><span></span><span></span><span></span></div>
       {%- endif %}

@@ -105,6 +105,10 @@ editor at the field that holds it; with Ctrl or Cmd held, a click acts as it
 would for a visitor, so a link opens in a new tab. **Publish** makes it live. **History** lists every
 published version; restoring one puts it in the draft for review.
 
+Every text box of more than one line takes Markdown and basic HTML tags,
+except those for commands, code and custom CSS, and the search description,
+which search engines show as plain text.
+
 Text can use placeholders, filled in when the page is shown: `{app_name}`,
 `{version}`, `{flatpakref_url}` and others, listed in the editor. Commands on
 the install guide stay right after each release without being edited.

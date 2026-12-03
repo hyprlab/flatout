@@ -36,7 +36,7 @@
 <div class="section__head{% if not center %} section__head--left{% endif %}">
   {%- if sec.eyebrow %}<p class="eyebrow">{{ s.fill(sec.eyebrow) }}</p>{% endif %}
   {%- if sec.title %}<h2 class="section__title">{{ s.fill(sec.title) }}</h2>{% endif %}
-  {%- if sec.lead %}<p class="section__lead">{{ s.fill(sec.lead) }}</p>{% endif %}
+  {%- if sec.lead %}<p class="section__lead">{{ s.md_inline(sec.lead) }}</p>{% endif %}
 </div>
 {%- endif %}
 {%- endmacro %}

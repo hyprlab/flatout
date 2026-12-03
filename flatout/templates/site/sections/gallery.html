@@ -19,7 +19,7 @@
       <figure class="gallery__item" style="--col: {{ loop.index }}">
         <div class="gallery__frame reveal-me">{{ picture(item.image, item.image_dark, s.fill(item.alt), '', 'data-zoom', 'lazy', s.image_size(item.image)) }}</div>
         {%- if item.title or item.caption %}
-        <figcaption class="reveal-me">{% if item.title %}<strong>{{ s.fill(item.title) }}</strong> {% endif %}{{ s.fill(item.caption) }}</figcaption>
+        <figcaption class="reveal-me">{% if item.title %}<strong>{{ s.fill(item.title) }}</strong> {% endif %}{{ s.md_inline(item.caption) }}</figcaption>
         {%- endif %}
       </figure>
       {%- endfor %}
@@ -30,7 +30,7 @@
       <figure class="gallery__item reveal-me">
         <div class="gallery__frame">{{ picture(item.image, item.image_dark, s.fill(item.alt), '', 'data-zoom', 'lazy', s.image_size(item.image)) }}</div>
         {%- if item.title or item.caption %}
-        <figcaption>{% if item.title %}<strong>{{ s.fill(item.title) }}</strong> {% endif %}{{ s.fill(item.caption) }}</figcaption>
+        <figcaption>{% if item.title %}<strong>{{ s.fill(item.title) }}</strong> {% endif %}{{ s.md_inline(item.caption) }}</figcaption>
         {%- endif %}
       </figure>
       {%- endfor %}

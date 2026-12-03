@@ -116,7 +116,7 @@ def textarea(label, default="", max=2000, help=""):
     return F("textarea", label, default, help, max=max)
 
 
-def markdown(label, default="", max=20000, help="Markdown: **bold**, *italic*, [links](https://…), lists, `code`."):
+def markdown(label, default="", max=20000, help="Markdown: **bold**, *italic*, [links](https://…), lists, `code`. Basic HTML tags work too."):
     return F("markdown", label, default, help, max=max)
 
 
@@ -246,7 +246,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             }),
             "show_icon": boolean("Show the app icon", True),
             "title": text("Headline", max=160),
-            "subtitle": textarea("Subheading", max=600),
+            "subtitle": markdown("Subheading", max=600),
             "download_label": text("Download button label", "Download", max=60,
                                    help="Opens the install dialog. Leave empty to hide it."),
             "buttons": buttons("More buttons"),
@@ -279,7 +279,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60, help="A small label above the title."),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "columns": select("Columns on wide screens", [("2", "Two"), ("3", "Three"), ("4", "Four")], "4"),
             "cards": items("Cards", group("Card", {
                 "icon": icon(),
@@ -294,7 +294,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "layout": select("Layout", [("grid", "Equal columns"),
                                         ("row", "One row, the pictures all the same height")], "grid",
                              help="One row suits two or three uploaded pictures of different shapes."),
@@ -305,7 +305,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                 "image_dark": image("Image in dark mode", help="Optional."),
                 "alt": text("Description", max=300, help="Read aloud by screen readers."),
                 "title": text("Caption title", max=120),
-                "caption": textarea("Caption", max=600),
+                "caption": markdown("Caption", max=600),
                 "share": integer("Width share", 0, 0, 10000,
                                  help="In the one-row layout: its width against the others' (1000 and 1325 make "
                                       "the second 1.325 times as wide). 0 sizes it by its picture's shape."),
@@ -317,10 +317,10 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "items": items("Checklist", group("Point", {
                 "title": text("Title", max=120),
-                "body": textarea("Text", max=600),
+                "body": markdown("Text", max=600),
             }), max=8, item_label="point", title_field="title"),
             "stat_value": text("Big number", max=12, help="Leave empty to hide the card."),
             "stat_label": text("Label under it", max=120),
@@ -331,7 +331,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600, help="**Bold** and [links](https://…) work."),
+            "lead": markdown("Introduction", max=600),
             "body": markdown("Text", help="Markdown: **bold**, *italic*, [links](https://…), lists, `code`. "
                                           "{: .center} or {: .left} on the line after a paragraph or list "
                                           "aligns it on its own; {#name} after a heading makes it #name."),
@@ -353,7 +353,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "show_icon": boolean("Show the app icon", True),
             "title": text("Title", "Install {app_name}", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "download_label": text("Download button label", "Download", max=60),
             "requirements_title": text("Requirements title", "What you'll need", max=120),
             "requirements": items("Requirements", group("Requirement", {
@@ -393,7 +393,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "icon": image("Icon", help="Optional, above the title: the beta's own app icon, say."),
             "title": text("Title", "Try the {app_name} beta", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "show_version": boolean("Show the beta's version", True),
             "warning": markdown("Warning box", max=2000),
             "body": markdown("Text", max=4000),
@@ -421,7 +421,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         "What's new", "The newest releases and their notes, straight from the repository.",
         {
             "title": text("Title", "What's new", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "count": integer("How many releases", 3, 1, 20),
             "channel": select("Channel", [("stable", "Stable only"), ("all", "Stable and beta")], "stable"),
             "notes_label": text("Button to all release notes", "All release notes", max=60,
@@ -434,7 +434,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "images": items("Images", group("Image", {
                 "name": text("Image", max=120, help="As people pull it, such as hyprlab/flatout."),
                 "title": text("What it is", max=80),
@@ -454,7 +454,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         "Questions", "Questions and answers that open on a click.",
         {
             "title": text("Title", "Questions", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "items": items("Questions", group("Question", {
                 "question": text("Question", max=200),
                 "answer": markdown("Answer", max=4000),
@@ -465,11 +465,11 @@ SECTION_TYPES: dict[str, SectionType] = {
         "People", "Credits: contributors, translators, sponsors.",
         {
             "title": text("Title", "Thanks", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "people": items("People", group("Person", {
                 "name": text("Name", max=80),
                 "url": url("Link"),
-                "note": textarea("What they did", max=400),
+                "note": markdown("What they did", max=400),
             }), max=100, item_label="person", title_field="name"),
             "after": markdown("Text after the list", max=2000),
         },
@@ -480,7 +480,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             "show_icon": boolean("Show the app icon", False),
             "icon": icon("Badge icon", help="Shown when the app icon is off."),
             "title": text("Title", max=160),
-            "lead": textarea("Introduction", max=600),
+            "lead": markdown("Introduction", max=600),
             "buttons": buttons(),
             "note": markdown("Small print", max=2000),
             "tinted": boolean("Tinted background"),
@@ -761,7 +761,7 @@ DOCS = group("Documentation", {
     "enabled": boolean("Publish the documentation", False,
                        help="Guides at /docs, with a sidebar, search and a list of each guide's headings."),
     "title": text("Title", "Documentation", max=80),
-    "lead": textarea("Introduction", "Guides to installing, running and using {app_name}.", max=600),
+    "lead": markdown("Introduction", "Guides to installing, running and using {app_name}.", max=600),
     "in_nav": boolean("Linked in the header", True),
     "nav_label": text("Header and footer link", "Docs", max=40),
     "in_footer": boolean("Linked in the footer", True),
@@ -774,7 +774,7 @@ DOCS = group("Documentation", {
         "title": text("Title", max=160),
         "category": text("Category", max=60, help="One of the categories above."),
         "icon": icon("Icon", "book"),
-        "summary": textarea("Summary", max=300, help="Under the title, on the index's cards and in search results."),
+        "summary": markdown("Summary", max=300, help="Under the title, on the index's cards and in search results. Markdown works; search shows it as plain text."),
         "body": markdown("Text", max=100000, help=DOC_BODY_HELP),
         "published": boolean("Published", True),
     }), [], max=150, item_label="guide", title_field="title"),
@@ -903,7 +903,7 @@ DOCUMENT = group("Site", {
               ("appimage", "AppImage"), ("macos", "macOS"), ("windows", "Windows"), ("files", "Other downloads")]),
     "not_found": group("Page not found", {
         "title": text("Title", "There is nothing at this address", max=120),
-        "message": textarea("Message", "The page may have moved, or the link may be mistyped.", max=600),
+        "message": markdown("Message", "The page may have moved, or the link may be mistyped.", max=600),
         "button": text("Button label", "Go to the homepage", max=60),
     }),
     "sections": items("Sections", group("Section", {}), max=60, item_label="section"),

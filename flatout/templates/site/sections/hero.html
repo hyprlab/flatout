@@ -13,7 +13,7 @@
       {%- if sec.announcement.link_url and sec.announcement.link_label %} <a href="{{ s.link(sec.announcement.link_url) }}">{{ s.fill(sec.announcement.link_label) }}&nbsp;→</a>{% endif %}</p>
     {%- endif %}
     {%- if sec.title %}<h1 class="hero__title">{{ s.emphasis(sec.title) }}</h1>{% endif %}
-    {%- if sec.subtitle %}<p class="hero__sub">{{ s.fill(sec.subtitle) }}</p>{% endif %}
+    {%- if sec.subtitle %}<p class="hero__sub">{{ s.md_inline(sec.subtitle) }}</p>{% endif %}
     <div class="hero__actions">
       {%- if sec.download_label %}{{ download(s, sec.download_label) }}{% endif %}
       {%- for b in sec.buttons %}{{ button(s, b) }}{% endfor %}

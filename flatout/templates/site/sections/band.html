@@ -3,12 +3,12 @@
     <div class="band__text reveal-me">
       {%- if sec.eyebrow %}<p class="eyebrow eyebrow--light">{{ s.fill(sec.eyebrow) }}</p>{% endif %}
       {%- if sec.title %}<h2 class="band__title">{{ s.fill(sec.title) }}</h2>{% endif %}
-      {%- if sec.lead %}<p class="band__lead">{{ s.fill(sec.lead) }}</p>{% endif %}
+      {%- if sec.lead %}<p class="band__lead">{{ s.md_inline(sec.lead) }}</p>{% endif %}
       {%- if sec['items'] %}
       <ul class="checklist">
         {%- for item in sec['items'] %}
         <li><span class="checklist__mark" aria-hidden="true">✓</span>
-          <div>{% if item.title %}<strong>{{ s.fill(item.title) }}</strong>{% endif %}{% if item.body %}<p>{{ s.fill(item.body) }}</p>{% endif %}</div></li>
+          <div>{% if item.title %}<strong>{{ s.fill(item.title) }}</strong>{% endif %}{% if item.body %}<p>{{ s.md_inline(item.body) }}</p>{% endif %}</div></li>
         {%- endfor %}
       </ul>
       {%- endif %}
