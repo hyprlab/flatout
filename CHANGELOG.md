@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.10.0] — 2026-12-03
+
 ### Added
 - Every homepage section but the hero can have a tinted background: feature
   cards, screenshots, the highlight band, the install guide, what's new and
