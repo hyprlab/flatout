@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.9.0] — 2026-12-03
+
 ### Added
 - A click on any part of the editor's preview opens that part in the editor,
   scrolled to the field that holds it. Ctrl or Cmd and a click acts as it
