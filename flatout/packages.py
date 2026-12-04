@@ -373,7 +373,10 @@ def _fpr() -> str:
 
 def sign_rpm(path: Path, log: list) -> None:
     """Sign the package itself with the repository's key, replacing any
-    signature it came with, so the one key in the .repo file covers it."""
+    signature it came with, so the one key in the .repo file covers it.
+    rpm 6 keeps every signature --addsign gives it, so the old ones go first:
+    a signature from a key the .repo file no longer names fails dnf's check."""
+    repo.run(["rpmsign", "--delsign", str(path)], log)
     repo.run(["rpmsign", "--addsign", "--define", f"_gpg_name {_fpr()}", "--define", f"_gpg_path {repo.gnupg_dir()}",
               "--define", "_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback", str(path)], log)
 

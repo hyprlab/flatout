@@ -417,6 +417,27 @@ def test_a_new_key_signs_the_packages_again(client, csrf, signed, run_jobs, tmp_
     assert pkg["file"]["sha256"] == hashlib.sha256(after).hexdigest()
 
 
+@real_tools
+def test_an_rpm_signed_by_its_builder_carries_only_the_repository_signature(client, csrf, signed, run_jobs, tmp_path):
+    # rpm 6 keeps every signature, so the builder's has to be taken off: a
+    # client that trusts only the repository's key would refuse it.
+    rpm = build_rpm(tmp_path, "1.0.0")
+    home = tmp_path / "builder-gnupg"
+    home.mkdir(mode=0o700)
+    sh("gpg", "--homedir", str(home), "--batch", "--passphrase", "", "--quick-gen-key", "Builder <b@example.com>",
+       "rsa2048", "sign", "never")
+    sh("rpmsign", "--addsign", "--define", "_gpg_name Builder", "--define", f"_gpg_path {home}",
+       "--define", "_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback", str(rpm))
+    upload(client, csrf, rpm.read_bytes(), rpm.name)
+    run_jobs()
+    (tmp_path / "key.asc").write_text(client.get("/rpm/gnomish.asc").get_data(as_text=True))
+    (tmp_path / "served.rpm").write_bytes(client.get("/rpm/stable/packages/hello-1.0.0-1.noarch.rpm").data)
+    db_path = tmp_path / "rpmdb"
+    db_path.mkdir()
+    sh("rpmkeys", "--dbpath", str(db_path), "--import", str(tmp_path / "key.asc"))
+    assert "signatures OK" in sh("rpmkeys", "--dbpath", str(db_path), "--checksig", str(tmp_path / "served.rpm"))
+
+
 # ———————————————————————————— The site ————————————————————————————
 
 def test_the_install_dialog_offers_what_is_published(client, admin, app):
