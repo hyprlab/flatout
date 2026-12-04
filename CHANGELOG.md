@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.12.0] — 2026-12-04
+
 ### Added
 - The beta's install dialog can have settings of its own, under Beta install
   dialog in the site editor: which formats it offers, their names, text and
