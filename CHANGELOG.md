@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.13.3] — 2026-12-04
+
 ### Changed
 - A new site starts with shorter wording. The install dialog names its
   formats Install via Flatpakref, Full Flatpak download, Fedora package and
