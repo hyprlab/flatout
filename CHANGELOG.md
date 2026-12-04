@@ -11,6 +11,10 @@ All notable changes to Flatout are documented here. The format follows
   of their icons, names and short descriptions, each opening in a new tab. Set
   them under Footer, Other projects, in the site editor.
 
+### Fixed
+- A call to action section without introduction text has its buttons spaced
+  from the heading as they are when it has one.
+
 ## [2.12.0] — 2026-12-04
 
 ### Added

@@ -1334,6 +1334,8 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 
 .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
 .cta .actions:first-of-type, .hero__actions + .actions { margin-top: 0; }
+/* Without an introduction, the buttons keep the gap it would have left. */
+.cta .section__title + .actions { margin-top: 28px; }
 .narrow { max-width: 760px; }
 .section__head--left { text-align: left; margin-left: 0; }
 .section__meta { color: var(--ink-soft); font-weight: 700; margin: 10px 0 0; }
