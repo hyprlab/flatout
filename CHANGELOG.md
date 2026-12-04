@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.13.2] — 2026-12-04
+
 ### Changed
 - Dragging a homepage section in the site editor lifts it under the pointer.
   The other sections slide aside as it passes, and an outlined slot shows
