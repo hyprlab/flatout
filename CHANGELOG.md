@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.13.1] — 2026-12-04
+
 ### Fixed
 - The footer's other projects show each description in full. Beside their
   icons they get wider columns, and phones list them one to a row with the
