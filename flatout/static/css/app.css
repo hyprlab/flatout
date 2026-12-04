@@ -898,8 +898,27 @@ input.switch:checked::after { transform: translateX(14px); }
 .ed-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .ed-section { border-radius: var(--radius-sm); }
 .ed-section.is-off .ed-row-title { color: var(--faint); }
-.ed-section.is-dragging { opacity: .45; }
-.ed-section.is-over { box-shadow: inset 0 2px 0 var(--accent); }
+/* Reordering: the lifted row follows the pointer, the others slide aside,
+   and a slot under them marks where it will land. */
+.ed-sections { position: relative; }
+.ed-section { position: relative; z-index: 1; }
+.ed-sections.is-sorting .ed-section { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.ed-sections.is-sorting .ed-row:hover { background: none; }
+.ed-section.is-lifted {
+  z-index: 3; transition: box-shadow .15s; background: var(--surface);
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--line-strong); cursor: grabbing;
+}
+.ed-sections.is-sorting .ed-section.is-lifted:not(.is-settling) { transition: box-shadow .15s; }
+.ed-section.is-lifted .ed-grip { color: var(--ink); }
+.ed-sections.is-sorting .ed-section.is-settling { transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; box-shadow: none; }
+.ed-slot {
+  position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none;
+  border-radius: var(--radius-sm); background: var(--wash);
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 75%, var(--ink));
+  transition: top .22s cubic-bezier(.2, .8, .2, 1);
+}
+body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: none; }
+.ed-grip { touch-action: none; }
 .ed-grip { color: var(--faint); cursor: grab; display: grid; place-items: center; width: 20px; padding-left: 4px; }
 .ed-grip svg { width: 16px; height: 16px; stroke-width: 3; }
 .ed-switch { display: grid; place-items: center; padding: 0 6px 0 4px; }

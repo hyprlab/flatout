@@ -6,6 +6,11 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- Dragging a homepage section in the site editor lifts it under the pointer.
+  The other sections slide aside as it passes, and an outlined slot shows
+  where it will land. Escape puts it back.
+
 ## [2.13.1] — 2026-12-04
 
 ### Fixed

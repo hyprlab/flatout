@@ -1037,7 +1037,7 @@
         li.classList.toggle("is-off", !sec.enabled);
         changed();
       });
-      var li = el("li", { class: "ed-section" + (sec.enabled ? "" : " is-off"), draggable: "true", "data-index": i });
+      var li = el("li", { class: "ed-section" + (sec.enabled ? "" : " is-off"), "data-index": i });
       li.appendChild(listRow(t.title, t.sub, function () { show({ kind: "section", obj: sec }); }, {
         before: [el("span", { class: "ed-grip", title: "Drag to reorder", "aria-hidden": "true" }, [svg(ICON.grip)])],
         after: [
@@ -1046,29 +1046,142 @@
           el("label", { class: "ed-switch", title: sec.enabled ? "Shown" : "Hidden" }, [toggle])
         ]
       }));
-      li.addEventListener("dragstart", function (e) {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", String(i));
-        li.classList.add("is-dragging");
-      });
-      li.addEventListener("dragend", function () { li.classList.remove("is-dragging"); });
-      li.addEventListener("dragover", function (e) { e.preventDefault(); li.classList.add("is-over"); });
-      li.addEventListener("dragleave", function () { li.classList.remove("is-over"); });
-      li.addEventListener("drop", function (e) {
-        e.preventDefault();
-        li.classList.remove("is-over");
-        var from = parseInt(e.dataTransfer.getData("text/plain"), 10);
-        if (isNaN(from) || from === i) return;
-        var moved = E.doc.sections.splice(from, 1)[0];
-        E.doc.sections.splice(i, 0, moved);
-        changed();
-        show({ kind: "list" });
-      });
       list.appendChild(li);
+    });
+    sortable(list, function (from, to) {
+      var moved = E.doc.sections.splice(from, 1)[0];
+      E.doc.sections.splice(to, 0, moved);
+      changed();
+      show({ kind: "list" });
     });
     wrap.appendChild(list);
     wrap.appendChild(el("p", { class: "hint ed-foot", text: "Drag a section, or use its arrows, to change the order. The switch hides a section without deleting it." }));
     panel.appendChild(wrap);
+  }
+  // Drag to reorder, with pointer events rather than native drag and drop so
+  // the lifted row follows the pointer, the others slide aside, and a slot
+  // marks where it will land. A mouse can lift a row from anywhere but its
+  // buttons and switch; touch lifts only from the grip, so the list still
+  // scrolls. Escape puts the row back.
+  function sortable(list, onMove) {
+    var d = null;
+    function rows() { return Array.prototype.slice.call(list.children).filter(function (n) { return n.classList.contains("ed-section"); }); }
+    function scroller() {
+      return panel.scrollHeight > panel.clientHeight && getComputedStyle(panel).overflowY !== "visible" ? panel : document.scrollingElement;
+    }
+    function viewport(sc) {
+      if (sc !== document.scrollingElement) return sc.getBoundingClientRect();
+      return { top: 0, bottom: window.innerHeight };
+    }
+    function listY(clientY) { return clientY - list.getBoundingClientRect().top; }
+
+    list.addEventListener("pointerdown", function (e) {
+      if (d || e.button !== 0) return;
+      var li = e.target.closest(".ed-section");
+      if (!li || li.parentNode !== list) return;
+      if (e.target.closest(".iconbtn, .ed-switch, input")) return;
+      if (e.pointerType !== "mouse" && !e.target.closest(".ed-grip")) return;
+      d = { li: li, id: e.pointerId, y0: e.clientY, x0: e.clientX, live: false };
+      if (e.target.closest(".ed-grip")) e.preventDefault();
+    });
+
+    function lift() {
+      var items = rows(), from = items.indexOf(d.li);
+      var gap = items.length > 1 ? items[1].offsetTop - items[0].offsetTop - items[0].offsetHeight : 0;
+      d.items = items;
+      d.from = d.to = from;
+      d.tops = items.map(function (n) { return n.offsetTop; });
+      d.h = d.li.offsetHeight;
+      d.shift = d.h + gap;
+      d.grab = listY(d.y0) - d.tops[from];
+      d.slot = el("div", { class: "ed-slot", "aria-hidden": "true" });
+      d.slot.style.top = d.tops[from] + "px";
+      d.slot.style.height = d.h + "px";
+      list.insertBefore(d.slot, list.firstChild);
+      list.classList.add("is-sorting");
+      d.li.classList.add("is-lifted");
+      d.sc = scroller();
+      d.live = true;
+      document.body.classList.add("is-sorting");
+      document.addEventListener("keydown", onKey, true);
+      try { list.setPointerCapture(d.id); } catch (err) { /* a lost pointer just ends the drag */ }
+    }
+
+    function place(clientY) {
+      d.lastY = clientY;
+      var top = listY(clientY) - d.grab;
+      var max = d.tops[d.tops.length - 1] + d.items[d.items.length - 1].offsetHeight - d.h;
+      top = Math.max(-8, Math.min(max + 8, top));
+      d.li.style.transform = "translateY(" + (top - d.tops[d.from]) + "px) scale(1.015)";
+      var mid = top + d.h / 2, to = d.from;
+      d.items.forEach(function (n, j) {
+        var center = d.tops[j] + n.offsetHeight / 2, y = 0;
+        if (j > d.from && mid > center) { y = -d.shift; to = Math.max(to, j); }
+        if (j < d.from && mid < center) { y = d.shift; to = Math.min(to, j); }
+        if (j !== d.from) n.style.transform = y ? "translateY(" + y + "px)" : "";
+      });
+      d.to = to;
+      d.slot.style.top = slotTop(d, to) + "px";
+    }
+    // Where the lifted row's top edge lands if it drops at index `to`.
+    function slotTop(s, to) {
+      return to > s.from ? s.tops[to] + s.items[to].offsetHeight - s.h : s.tops[to];
+    }
+
+    function autoscroll() {
+      if (!d || !d.live) return;
+      var v = viewport(d.sc), edge = 48, step = 0;
+      if (d.lastY < v.top + edge) step = -Math.ceil((v.top + edge - d.lastY) / 4);
+      else if (d.lastY > v.bottom - edge) step = Math.ceil((d.lastY - (v.bottom - edge)) / 4);
+      if (step) { d.sc.scrollTop += step; place(d.lastY); }
+      d.raf = requestAnimationFrame(autoscroll);
+    }
+
+    list.addEventListener("pointermove", function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.live) {
+        if (Math.abs(e.clientY - d.y0) < 5 && Math.abs(e.clientX - d.x0) < 5) return;
+        lift();
+        d.raf = requestAnimationFrame(autoscroll);
+      }
+      e.preventDefault();
+      place(e.clientY);
+    });
+
+    function finish(commit) {
+      if (!d) return;
+      var s = d;
+      d = null;
+      if (!s.live) return;
+      cancelAnimationFrame(s.raf);
+      document.body.classList.remove("is-sorting");
+      document.removeEventListener("keydown", onKey, true);
+      // The opening click that follows a drag is not a click.
+      list.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(function () { list.removeEventListener("click", swallow, true); }, 0);
+      var to = commit ? s.to : s.from;
+      // Settle the row into its slot, then redraw the list in its new order.
+      s.li.classList.add("is-settling");
+      s.li.style.transform = "translateY(" + (slotTop(s, to) - s.tops[s.from]) + "px)";
+      if (!commit) s.items.forEach(function (n, j) { if (j !== s.from) n.style.transform = ""; });
+      var done = false;
+      function end() {
+        if (done) return;
+        done = true;
+        if (to !== s.from) { onMove(s.from, to); return; }
+        s.slot.remove();
+        list.classList.remove("is-sorting");
+        s.items.forEach(function (n) { n.style.transform = ""; n.classList.remove("is-lifted", "is-settling"); });
+      }
+      s.li.addEventListener("transitionend", end, { once: true });
+      setTimeout(end, 260);
+    }
+    function swallow(ev) { ev.stopPropagation(); ev.preventDefault(); }
+    function onKey(e) { if (e.key === "Escape" && d && d.live) { e.preventDefault(); e.stopPropagation(); finish(false); } }
+
+    list.addEventListener("pointerup", function (e) { if (d && e.pointerId === d.id) finish(true); });
+    list.addEventListener("pointercancel", function (e) { if (d && e.pointerId === d.id) finish(false); });
+    list.addEventListener("lostpointercapture", function (e) { if (d && d.live && e.pointerId === d.id) finish(true); });
   }
   function moveSection(i, step) {
     var j = i + step;
