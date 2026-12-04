@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.11.0] — 2026-12-04
+
 ### Added
 - Screenshot sections choose the frame around their pictures: the panel
   color as before, the card color, the accent, one of the six palette colors,
