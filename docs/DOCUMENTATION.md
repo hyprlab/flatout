@@ -149,6 +149,13 @@ Sections have finer controls where a layout calls for them:
   size. The macOS fold takes a Mac icon of its own, which the dialog shows
   above the Mac app's instructions. The Windows fold has a line of its own,
   Which one?, shown when there is both an `.exe` and an `.msi`.
+- **Beta install dialog**: the dialog the Beta channel section's button
+  opens. It uses the install dialog's settings, with the beta section's title
+  and icon, until **Settings of its own** is on; then it has every field the
+  install dialog has, starting from the install dialog's current settings,
+  and its full download address is its own. The preview opens the dialog of
+  whichever part is open, and the install dialog's part shows the beta's when
+  only a beta is published.
 
 In Markdown, `{: .center}`, `{: .left}` or `{: .note}` on the line after a
 paragraph or list aligns it or sets it in small print, and `{#name}` after a

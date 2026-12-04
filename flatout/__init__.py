@@ -468,6 +468,20 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site got an empty documentation part", name)
 
+    # The beta's install dialog can have settings of its own (2.12.0). A site
+    # made before gets them switched off, so it keeps using the release's; a
+    # document that has them is left alone.
+    from .site_schema import add_install_beta
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_install_beta(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's beta install dialog got settings of its own, off", name)
+
 
 def _start_worker(app: Flask) -> None:
     """Background thread for periodic work (worker.py).

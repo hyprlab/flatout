@@ -303,6 +303,7 @@
     ["nav", "Header", "Links and the install button"],
     ["footer", "Footer", "Links, credit, buttons, small print"],
     ["install", "Install dialog", "The ways to install it offered"],
+    ["install_beta", "Beta install dialog", "The beta's: the same as the release's, or its own"],
     ["seo", "Search and sharing", "Page title and description"],
     ["not_found", "Page not found", "What an address with nothing at it shows"]
   ];
@@ -465,33 +466,55 @@
       if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event("change")); }
     });
   });
-  // The install dialog is open in the preview while its part is open in the
-  // editor, and closed otherwise.
+  // An install dialog is open in the preview while its part is open in the
+  // editor, and closed otherwise. The beta's part shows the beta's dialog;
+  // the release's shows the release's, or the beta's when only a beta is
+  // published and the beta's dialog uses these settings.
+  function isInstallKey(key) { return key === "install" || key === "install_beta"; }
+  function betaOwn() { return !!(E.doc && E.doc.install_beta && E.doc.install_beta.own); }
+  function wantedChannel(doc) {
+    if (!E.view || E.view.kind !== "group" || !isInstallKey(E.view.key)) return null;
+    if (E.view.key === "install_beta") return "beta";
+    var stable = doc.getElementById("install-modal");
+    var beta = doc.getElementById("install-modal-beta");
+    if (stable && beta && !betaOwn() && stable.querySelector(".modal__empty") && !beta.querySelector(".modal__empty")) return "beta";
+    return "stable";
+  }
   function syncInstallDialog() {
     var doc;
     try { doc = frame.contentDocument; } catch (_) { return; }
-    var modal = doc && doc.getElementById("install-modal");
-    if (!modal || !P.base) return;
-    var want = !!(E.view && E.view.kind === "group" && E.view.key === "install");
+    if (!doc || !P.base) return;
+    var want = wantedChannel(doc);
     // Opening the dialog focuses it, which would pull the caret out of the
     // field being typed in; the field gets it back.
     var typing = document.activeElement;
-    var button = want && modal.hidden ? doc.querySelector('[data-install-open]:not([data-install-open="beta"])')
-      : !want && !modal.hidden ? modal.querySelector("[data-install-close]") : null;
-    if (button) {
+    var clicks = [];
+    doc.querySelectorAll(".modal[data-install-channel]").forEach(function (modal) {
+      var channel = modal.getAttribute("data-install-channel");
+      if (channel !== want && !modal.hidden) clicks.push(modal.querySelector("[data-install-close]"));
+    });
+    var modal = want && doc.getElementById(want === "beta" ? "install-modal-beta" : "install-modal");
+    if (modal && modal.hidden) {
+      clicks.push(doc.querySelector(want === "beta" ? '[data-install-open="beta"]'
+                                                    : '[data-install-open]:not([data-install-open="beta"])'));
+    }
+    clicks.forEach(function (button) {
+      if (!button) return;
       // The editor's own click, which picking lets through.
       P.ownClick = true;
       try { button.click(); } finally { P.ownClick = false; }
-    }
-    if (want) showInstallMethod();
+    });
+    if (modal) showInstallMethod();
     if (typing && typing !== frame && typing !== document.body) typing.focus({ preventScroll: true });
   }
   // The format whose fold is open in the editor, chosen in the preview's
-  // dialog, so the preview shows the part being edited.
+  // open dialog, so the preview shows the part being edited.
   function showInstallMethod() {
     if (!E.installMethod) return;
     try {
-      var input = frame.contentDocument.querySelector('#install-modal input[name="install-method"][value="' + E.installMethod + '"]');
+      var want = wantedChannel(frame.contentDocument);
+      var sfx = want === "beta" ? "-beta" : "";
+      var input = frame.contentDocument.querySelector('#install-modal' + sfx + ' input[name="install-method' + sfx + '"][value="' + E.installMethod + '"]');
       if (input && !input.checked) { input.checked = true; input.dispatchEvent(new Event("change")); }
     } catch (_) {}
   }
@@ -721,8 +744,9 @@
     }
     var modal = node.closest(".modal[data-install-channel]");
     if (modal) {
-      return { el: modal.querySelector(".modal__dialog") || modal, roots: [["install"], ["app"], ["images"]],
-               view: { kind: "group", key: "install" } };
+      var key = modal.getAttribute("data-install-channel") === "beta" && betaOwn() ? "install_beta" : "install";
+      return { el: modal.querySelector(".modal__dialog") || modal, roots: [[key], ["app"], ["images"]],
+               view: { kind: "group", key: key } };
     }
     var nav = node.closest("header.nav");
     if (nav) return { el: nav, roots: [["nav"]].concat(shared), view: { kind: "group", key: "nav" } };
@@ -902,6 +926,7 @@
     status("");
     return call("GET", "/api/v1/site?version=draft").then(function (data) {
       E.doc = data.document;
+      if (!E.doc.install_beta) E.doc.install_beta = defaultFor(S.document.fields.install_beta);
       E.base = data.updated.updated_at;
       E.hasChanges = data.has_unpublished_changes;
       updateButtons();
@@ -1243,21 +1268,55 @@
       if (v.obj.type === "beta") wrap.appendChild(el("p", { class: "hint", text: "Visitors see this section only while a beta release is live." }));
       if (v.obj.type === "releases") wrap.appendChild(el("p", { class: "hint", text: "Visitors see this section once a release has been published." }));
     }
-    wrap.appendChild(placeholderHelp());
+    var shared = v.kind === "group" && v.key === "install_beta" && !betaOwn();
+    if (v.kind === "group" && v.key === "install_beta") wrap.appendChild(betaDialogIntro());
+    if (!shared) wrap.appendChild(placeholderHelp());
     var form = el("div", { class: "ed-form" });
-    var folds = v.kind === "group" ? (S.document.fields[v.key].folds || []) : [];
+    var folds = v.kind === "group" && !shared ? (S.document.fields[v.key].folds || []) : [];
     var folded = {};
     folds.forEach(function (fd) { fd.fields.forEach(function (n) { folded[n] = true; }); });
     Object.keys(fields).forEach(function (name) {
       // The theme's two sets of colors are one card, switched between modes.
       if (v.kind === "theme" && name === "dark") return;
       if (v.kind === "theme" && name === "light") { form.appendChild(colorsControl(fields, path)); return; }
+      if (shared && name !== "own") return;
       if (!folded[name]) form.appendChild(field(fields[name], path.concat([name]), 0));
     });
     folds.forEach(function (fd) { form.appendChild(foldControl(fd, fields, path, v.key)); });
     wrap.appendChild(form);
     panel.appendChild(wrap);
     linkSuggestions();
+  }
+
+  // Equal values, whatever order their keys came in.
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every(function (k) { return same(a[k], b[k]); });
+  }
+  // The beta's dialog: what it shows, and where.
+  function betaDialogIntro() {
+    var hasSection = E.doc.sections.some(function (x) { return x.type === "beta" && x.enabled && x.chooser !== false; });
+    return el("p", { class: "hint ed-intro", text: hasSection
+      ? "What the Beta section's button opens while a beta release is live. Its icon is the Beta section's."
+      : "What the Beta section's button opens. Add a Beta channel section, with its button opening the install dialog, to show it." });
+  }
+  // Its switch turned on the first time starts it from what it showed: the
+  // release's settings and the Beta section's title, so nothing changes
+  // until something is edited.
+  function startBetaDialog() {
+    var f = S.document.fields.install_beta;
+    var beta = E.doc.install_beta;
+    var fresh = defaultFor(f);
+    fresh.own = true;
+    var untouched = Object.keys(fresh).every(function (k) { return same(beta[k], fresh[k]); });
+    if (!untouched) return;
+    Object.keys(E.doc.install || {}).forEach(function (k) {
+      if (k !== "title" && f.fields[k]) beta[k] = clone(E.doc.install[k]);
+    });
+    var sec = E.doc.sections.filter(function (x) { return x.type === "beta"; })[0];
+    if (sec && sec.title) beta.title = sec.title;
   }
 
   function placeholderHelp() {
@@ -1290,7 +1349,7 @@
       Object.keys(f.fields).forEach(function (k) { out[k] = defaultFor(f.fields[k]); });
       return out;
     }
-    if (f.type === "list") return [];
+    if (f.type === "list") return f.default ? clone(f.default) : [];
     return f.default !== undefined ? clone(f.default) : "";
   }
 
@@ -1341,7 +1400,15 @@
       }
       case "bool": {
         var cb = el("input", { type: "checkbox", class: "switch", checked: !!value });
-        cb.addEventListener("change", function () { set(cb.checked); });
+        cb.addEventListener("change", function () {
+          set(cb.checked);
+          if (pathKey(path) === pathKey(["install_beta", "own"])) {
+            if (cb.checked) startBetaDialog();
+            var y = panel.scrollTop;
+            show(E.view);
+            panel.scrollTop = y;
+          }
+        });
         return wrapField(f, path, cb, { inline: true });
       }
       case "int": {
@@ -1493,7 +1560,7 @@
     ]);
     details.addEventListener("toggle", function () {
       E.openFolds[id] = details.open;
-      if (details.open && key === "install") { E.installMethod = fd.key; showInstallMethod(); }
+      if (details.open && isInstallKey(key)) { E.installMethod = fd.key; showInstallMethod(); }
     });
     return details;
   }

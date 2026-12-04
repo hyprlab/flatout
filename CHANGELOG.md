@@ -6,6 +6,13 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- The beta's install dialog can have settings of its own, under Beta install
+  dialog in the site editor: which formats it offers, their names, text and
+  tips, its title and its small print. The preview shows it, and while only a
+  beta is published the install dialog's preview shows the beta's dialog
+  instead of saying there is no release yet.
+
 ### Security
 - cryptography 51.0.1, which fixes the advisories published against 46.0.5
   (among them GHSA-537c-gmf6-5ccf)

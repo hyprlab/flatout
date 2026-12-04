@@ -272,13 +272,28 @@ class Renderer:
             return Markup(f'<img class="ico ico--img {escape(css_class)}" src="{escape(value)}" alt="">')
         return Markup(icon_svg(value, css_class))
 
-    def install_text(self, key: str) -> str:
-        """The install dialog's wording for ``key``: the owner's, or the
-        built-in text for a site saved before the field existed."""
-        conf = self.doc.get("install", {})
+    def install_settings(self, channel: str = "stable") -> str:
+        """Which settings a channel's install dialog uses: "install_beta" for
+        the beta's once it has settings of its own, otherwise "install"."""
+        own = channel == "beta" and self.doc.get("install_beta", {}).get("own")
+        return "install_beta" if own else "install"
+
+    def install_conf(self, channel: str = "stable") -> dict:
+        return self.doc.get(self.install_settings(channel), {})
+
+    def install_texts(self, channel: str = "stable"):
+        """install_text for one channel's dialog, as the template calls it."""
+        return lambda key: self.install_text(key, channel)
+
+    def install_text(self, key: str, channel: str = "stable"):
+        """A channel's install dialog wording (or switch) for ``key``: the
+        owner's, or the built-in one for a site saved before the field
+        existed."""
+        name = self.install_settings(channel)
+        conf = self.doc.get(name, {})
         if key in conf:
             return conf[key]
-        return site_schema.DOCUMENT.fields["install"].fields[key].default
+        return site_schema.DOCUMENT.fields[name].fields[key].default
 
     def section_value(self, sec: dict, key: str):
         """A section's field: the owner's value, or the built-in one for a

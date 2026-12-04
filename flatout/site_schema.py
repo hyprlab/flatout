@@ -96,7 +96,7 @@ class F:
             out["fields"] = {k: f.to_json() for k, f in self.fields.items()}
             if self.folds:
                 out["folds"] = self.folds
-        if self.type not in ("list", "group"):
+        if self.type not in ("list", "group") or (self.type == "list" and self.default):
             out["default"] = self.default
         return out
 
@@ -605,6 +605,16 @@ def add_docs(doc: dict) -> bool:
     return True
 
 
+def add_install_beta(doc: dict) -> bool:
+    """Give a document made before the beta's install dialog could have
+    settings of its own its install_beta part, using the release's as it
+    did. False when it has one already."""
+    if "install_beta" in doc:
+        return False
+    doc["install_beta"] = DOCUMENT.fields["install_beta"].default_value()
+    return True
+
+
 def mix_colors(a: str, b: str, share: float) -> str:
     """``share`` of color a over color b, as CSS color-mix() in sRGB does."""
     def rgb(h):
@@ -768,6 +778,83 @@ def upgrade_install(doc: dict) -> bool:
     return True
 
 
+def install_fields(title: str) -> dict:
+    """The install dialog's fields: the release's (install) and the beta's
+    own (install_beta) have the same ones."""
+    return {
+        "title": text("Title", title, max=120),
+        "show_version": boolean("Show the version under the title", True),
+        "flatpak_setup_url": url("Flatpak setup guide", "https://flatpak.org/setup/"),
+        "footer": markdown("Small print", "Every option installs the same app and keeps it updated.", max=2000),
+        # Every way to install has the same fields, in a fold of its own in
+        # the editor: whether it's offered, its name in the list, text above
+        # and below its buttons (or its commands), and folded tips. Every
+        # default is the built-in text; emptying a field leaves that piece out.
+        **_install_format("ref", "Offer the install file (.flatpakref)", "Install file",
+                          "A small file your app store opens, and keeps the app updated.",
+                          "**Open the downloaded file** and your app store (GNOME Software, KDE Discover or "
+                          "similar) installs {app_name} and keeps it updated. New to Flatpak? "
+                          "[Set it up for your distro]({flatpak_setup_url}) first.",
+                          [_TERMINAL_TIP]),
+        **_install_format("bundle", "Offer the full .flatpak download", "Full download",
+                          "The whole app in one .flatpak file.",
+                          "**Open it like any download** and your app store installs it. Flatpak has to be "
+                          "[set up]({flatpak_setup_url}) already.",
+                          [_TERMINAL_TIP],
+                          url=url("Address",
+                                  help="Empty serves the bundles uploaded here. Another address, such as a GitHub "
+                                       "release asset, offers the download from there; {arch} in it becomes "
+                                       "x86_64 or aarch64.")),
+        **_install_format("repo", "Offer adding the repository", "Add the repository",
+                          "For app stores that only search repositories they know.\n\n"
+                          "Add the repository once, then find {app_name} in your app store or install it from "
+                          "a terminal:",
+                          "", []),
+        **_install_format("rpm", "Offer the dnf repository", "Fedora and dnf",
+                          "Add the repository once; {app_name} then updates with the rest of the system.",
+                          "GNOME Software and KDE Discover show its updates too. Fedora, RHEL and their relatives.",
+                          [], help="Shown once an RPM is published under Releases."),
+        **_install_format("deb", "Offer the apt repository", "Debian, Ubuntu and apt",
+                          "Add the repository once; {app_name} then updates with the rest of the system.",
+                          "The file carries the repository's signing key. Debian 12, Ubuntu 22.04 and newer.",
+                          [], help="Shown once a Debian package is published under Releases."),
+        **_install_format("appimage", "Offer the AppImage", "AppImage",
+                          "One file that runs on most distributions and updates from this site.",
+                          "**Open it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)** to add "
+                          "{app_name} to your applications and get its updates; AppImageLauncher works too. Each "
+                          "AppImage already knows where its updates come from.",
+                          [{"title": "Prefer the terminal?",
+                            "text": "Make the file executable with `chmod +x` and run it. `appimageupdatetool` "
+                                    "brings it up to date from this site.",
+                            "command": ""}],
+                          help="Shown once an AppImage is published under Releases."),
+        **_install_format("macos", "Offer the Mac app", "macOS",
+                          "{app_name} for your Mac.",
+                          "**Open the download** and move {app_name} to your Applications folder.",
+                          [], help="Shown once a Mac app is published under Releases. Chosen first for visitors "
+                                   "on a Mac.",
+                          extra={"icon": image("Mac icon", help="Shown above the Mac app's instructions, 96 px wide. "
+                                                                "Optional.")}),
+        **_install_format("windows", "Offer the Windows app", "Windows",
+                          "{app_name} for Windows.",
+                          "**Open the download** and follow the installer.",
+                          [], help="Shown once a Windows app (.exe or .msi) is published under Releases. Chosen "
+                                   "first for visitors on Windows.",
+                          extra={"which": markdown("Which one?", "**Which one?** The `.exe` installs it for you. "
+                                                   "The `.msi` is for administrators who install it on many "
+                                                   "computers at once.", max=600,
+                                                   help="Shown when both an .exe and an .msi are offered.")}),
+        **_install_format("files", "Offer other downloads", "Other downloads", "",
+                          "Downloaded files don't update themselves: come back here for a new version.",
+                          [], help="Tarballs and other files published under Releases."),
+    }
+
+
+INSTALL_FOLDS = [("ref", "Install file (.flatpakref)"), ("bundle", "Full .flatpak download"),
+                 ("repo", "Flatpak repository"), ("rpm", "dnf repository"), ("deb", "apt repository"),
+                 ("appimage", "AppImage"), ("macos", "macOS"), ("windows", "Windows"), ("files", "Other downloads")]
+
+
 # ———————————————————————————— The document ————————————————————————————
 
 DOC_BODY_HELP = ("Markdown: **bold**, *italic*, [links](/docs/another-guide), lists, tables, `code`, and fenced "
@@ -849,75 +936,15 @@ DOCUMENT = group("Site", {
         "legal": text("Small print", "© {year} {app_name}", max=300,
                        help="**Bold** and [links](https://…) work."),
     }),
-    "install": group("Install dialog", {
-        "title": text("Title", "Install {app_name}", max=120),
-        "show_version": boolean("Show the version under the title", True),
-        "flatpak_setup_url": url("Flatpak setup guide", "https://flatpak.org/setup/"),
-        "footer": markdown("Small print", "Every option installs the same app and keeps it updated.", max=2000),
-        # Every way to install has the same fields, in a fold of its own in
-        # the editor: whether it's offered, its name in the list, text above
-        # and below its buttons (or its commands), and folded tips. Every
-        # default is the built-in text; emptying a field leaves that piece out.
-        **_install_format("ref", "Offer the install file (.flatpakref)", "Install file",
-                          "A small file your app store opens, and keeps the app updated.",
-                          "**Open the downloaded file** and your app store (GNOME Software, KDE Discover or "
-                          "similar) installs {app_name} and keeps it updated. New to Flatpak? "
-                          "[Set it up for your distro]({flatpak_setup_url}) first.",
-                          [_TERMINAL_TIP]),
-        **_install_format("bundle", "Offer the full .flatpak download", "Full download",
-                          "The whole app in one .flatpak file.",
-                          "**Open it like any download** and your app store installs it. Flatpak has to be "
-                          "[set up]({flatpak_setup_url}) already.",
-                          [_TERMINAL_TIP],
-                          url=url("Address",
-                                  help="Empty serves the bundles uploaded here. Another address, such as a GitHub "
-                                       "release asset, offers the download from there; {arch} in it becomes "
-                                       "x86_64 or aarch64.")),
-        **_install_format("repo", "Offer adding the repository", "Add the repository",
-                          "For app stores that only search repositories they know.\n\n"
-                          "Add the repository once, then find {app_name} in your app store or install it from "
-                          "a terminal:",
-                          "", []),
-        **_install_format("rpm", "Offer the dnf repository", "Fedora and dnf",
-                          "Add the repository once; {app_name} then updates with the rest of the system.",
-                          "GNOME Software and KDE Discover show its updates too. Fedora, RHEL and their relatives.",
-                          [], help="Shown once an RPM is published under Releases."),
-        **_install_format("deb", "Offer the apt repository", "Debian, Ubuntu and apt",
-                          "Add the repository once; {app_name} then updates with the rest of the system.",
-                          "The file carries the repository's signing key. Debian 12, Ubuntu 22.04 and newer.",
-                          [], help="Shown once a Debian package is published under Releases."),
-        **_install_format("appimage", "Offer the AppImage", "AppImage",
-                          "One file that runs on most distributions and updates from this site.",
-                          "**Open it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)** to add "
-                          "{app_name} to your applications and get its updates; AppImageLauncher works too. Each "
-                          "AppImage already knows where its updates come from.",
-                          [{"title": "Prefer the terminal?",
-                            "text": "Make the file executable with `chmod +x` and run it. `appimageupdatetool` "
-                                    "brings it up to date from this site.",
-                            "command": ""}],
-                          help="Shown once an AppImage is published under Releases."),
-        **_install_format("macos", "Offer the Mac app", "macOS",
-                          "{app_name} for your Mac.",
-                          "**Open the download** and move {app_name} to your Applications folder.",
-                          [], help="Shown once a Mac app is published under Releases. Chosen first for visitors "
-                                   "on a Mac.",
-                          extra={"icon": image("Mac icon", help="Shown above the Mac app's instructions, 96 px wide. "
-                                                                "Optional.")}),
-        **_install_format("windows", "Offer the Windows app", "Windows",
-                          "{app_name} for Windows.",
-                          "**Open the download** and follow the installer.",
-                          [], help="Shown once a Windows app (.exe or .msi) is published under Releases. Chosen "
-                                   "first for visitors on Windows.",
-                          extra={"which": markdown("Which one?", "**Which one?** The `.exe` installs it for you. "
-                                                   "The `.msi` is for administrators who install it on many "
-                                                   "computers at once.", max=600,
-                                                   help="Shown when both an .exe and an .msi are offered.")}),
-        **_install_format("files", "Offer other downloads", "Other downloads", "",
-                          "Downloaded files don't update themselves: come back here for a new version.",
-                          [], help="Tarballs and other files published under Releases."),
-    }, folds=[("ref", "Install file (.flatpakref)"), ("bundle", "Full .flatpak download"),
-              ("repo", "Flatpak repository"), ("rpm", "dnf repository"), ("deb", "apt repository"),
-              ("appimage", "AppImage"), ("macos", "macOS"), ("windows", "Windows"), ("files", "Other downloads")]),
+    "install": group("Install dialog", install_fields("Install {app_name}"), folds=INSTALL_FOLDS),
+    # The beta section's dialog. Until "own" is on it uses the release's
+    # settings above, with the beta section's title and icon.
+    "install_beta": group("Beta install dialog", {
+        "own": boolean("Settings of its own", False,
+                       help="Off, the beta's dialog uses the install dialog's settings, with the Beta section's "
+                            "title and icon. On, everything below sets it up instead."),
+        **install_fields("Install the {app_name} beta"),
+    }, folds=INSTALL_FOLDS),
     "not_found": group("Page not found", {
         "title": text("Title", "There is nothing at this address", max=120),
         "message": markdown("Message", "The page may have moved, or the link may be mistyped.", max=600),

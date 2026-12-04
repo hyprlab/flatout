@@ -12,13 +12,16 @@
     Included once per channel (layout.html): `channel` is "stable", or "beta"
     for the beta section's button, which then installs the beta app, its
     beta-branch bundles and the beta dnf and apt repositories. Ids and radio
-    names carry the channel so the two dialogs never share a group, and the
-    beta's dialog has the beta section's title and icon when it sets them. -#}
+    names carry the channel so the two dialogs never share a group. The
+    beta's dialog uses the release's settings, with the beta section's title
+    and icon when it sets them, until it has settings of its own
+    (install_beta.own); its icon is the beta section's either way. -#}
 {% from "site/macros.html" import versions %}
 {%- set repo = s.repo %}
-{%- set conf = doc.install %}
 {%- set channel = channel or 'stable' %}
 {%- set beta = channel == 'beta' %}
+{%- set own = beta and s.install_settings(channel) == 'install_beta' %}
+{%- set conf = s.install_conf(channel) %}
 {%- set sfx = '-beta' if beta else '' %}
 {%- set info = repo[channel] %}
 {%- set ref_url = repo.beta_flatpakref_url if beta else repo.flatpakref_url %}
@@ -29,11 +32,12 @@
 {%- set bundle_arches = [] %}
 {%- for a, has in ((info or {}).get('bundles', {})).items() if has %}{% set _ = bundle_arches.append(a) %}{% endfor %}
 {%- set pk = repo.packages %}
-{%- set t = s.install_text %}
+{%- set t = s.install_texts(channel) %}
 {#- The full download comes from here (bundles uploaded with the releases) or
     from the owner's address, such as a GitHub release asset, with {arch}.
-    The owner's address names the stable build, so the beta's is always here. -#}
-{%- set ext_bundle = t('bundle_url') if not beta else '' %}
+    The release's address names the stable build, so the beta's is here unless
+    its own settings give one. -#}
+{%- set ext_bundle = t('bundle_url') if not beta or own else '' %}
 {%- if ext_bundle %}{% set bundle_arches = arches %}{% set bundle_url = ext_bundle %}{% else %}{% set bundle_url = repo.beta_bundle_url if beta else repo.bundle_url %}{% endif %}
 {%- set methods = [] %}
 {%- if info and conf.ref_method %}{% set _ = methods.append('ref') %}{% endif %}
@@ -126,7 +130,7 @@
     <div class="modal__head modal__head--install">
       <img class="modal__icon" src="{{ icon if beta and icon else s.icon_url }}" alt="" width="64" height="64">
       <div class="modal__heading">
-        <h2 class="modal__title" id="install-title{{ sfx }}">{{ s.fill(title if beta and title else conf.title) }}</h2>
+        <h2 class="modal__title" id="install-title{{ sfx }}">{{ s.fill(title if beta and title and not own else t('title')) }}</h2>
         {%- if t('show_version') %}
         {%- if info %}<p class="modal__sub" data-install-version>Version {{ versions(repo, info) }}</p>
         {%- elif pkg_version %}<p class="modal__sub">Version {{ pkg_version }}</p>{% endif %}

@@ -557,6 +557,52 @@ def test_the_beta_has_an_install_dialog_of_its_own(client, admin, app):
     assert "-beta.flatpakref\" download>" in page
 
 
+def test_the_beta_dialog_can_have_settings_of_its_own(client, admin, app):
+    """Until it has settings of its own the beta's dialog uses the release's,
+    with the beta section's title; then its own, the release's untouched."""
+    from flatout.models import Release, utcnow
+    with app.app_context():
+        db.session.add(Release(app_id="org.example.Gnomish.Beta", arch="x86_64", channel="beta",
+                               version="1.3.0-beta.1", status="live", published_at=utcnow()))
+        db.session.add(Package(format="rpm", channel="beta", name="gnomish", version="1.3.0~beta.1",
+                               evr="1.3.0~beta.1-1", arch="x86_64", status="live",
+                               path="rpm/beta/packages/gnomish-1.3.0~beta.1-1.x86_64.rpm", published_at=utcnow()))
+        db.session.commit()
+
+    def dialogs(patch=None):
+        if patch:
+            resp = client.patch("/api/v1/site", json=patch, headers=h(token_of(client)))
+            assert resp.status_code == 200, resp.get_json()
+            assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
+        page = client.get("/").get_data(as_text=True)
+        stable, beta = page.split('id="install-modal-beta"', 1)
+        return stable[stable.index('id="install-modal"'):], beta
+
+    # Only a beta: the release's dialog has nothing, the beta's everything.
+    stable, beta = dialogs({"install": {"footer": "Release small print", "rpm_title": "Fedora"}})
+    assert "has no release yet" in stable
+    assert "Try the Gnomish beta</h2>" in beta and "Release small print" in beta and "Fedora" in beta
+
+    stable, beta = dialogs({"install_beta": {"own": True, "title": "Gnomish, early", "footer": "Beta small print",
+                                             "rpm_title": "Fedora beta", "ref_method": False}})
+    assert "Gnomish, early</h2>" in beta and "Beta small print" in beta and "Fedora beta" in beta
+    assert "Release small print" not in beta and 'value="ref"' not in beta and 'value="rpm"' in beta
+    assert "Release small print" in stable and "Beta small print" not in stable
+
+    # Off again, the release's settings come back; the beta's are kept.
+    stable, beta = dialogs({"install_beta": {"own": False}})
+    assert "Release small print" in beta and "Try the Gnomish beta</h2>" in beta
+    assert client.get("/api/v1/site").get_json()["document"]["install_beta"]["footer"] == "Beta small print"
+
+
+def test_a_site_from_before_gets_the_beta_dialog_settings_switched_off():
+    from flatout import site_schema
+    doc = {"install": {"title": "Install it"}}
+    assert site_schema.add_install_beta(doc) and doc["install_beta"]["own"] is False
+    assert doc["install_beta"]["title"] == "Install the {app_name} beta"
+    assert not site_schema.add_install_beta(doc)
+
+
 def token_of(client):
     from tests.conftest import token_for
     return token_for(client)
