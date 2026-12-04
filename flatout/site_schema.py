@@ -207,9 +207,14 @@ def link_item():
 
 # The footer's button that opens into a panel of the maker's other projects,
 # each with its icon, name and a line about it, opening in a new tab.
+PROJECT_LAYOUTS = [("stacked", "Icon above the name"), ("beside", "Icon beside the name")]
+
 PROJECTS = group("Other projects", {
     "label": text("Button label", "More projects", max=40,
                   help="The footer shows the button once a project has a name and a link."),
+    "layout": select("Layout", PROJECT_LAYOUTS, "stacked",
+                     help="Beside puts each name and description to the right of its icon, in up to two "
+                          "wider columns; above centers them under it, in up to three."),
     "items": items("Projects", group("Project", {
         "icon": image("Icon", help="Square, at least 96 px. SVG or PNG. Without one, the name's first letter."),
         "name": text("Name", max=60),

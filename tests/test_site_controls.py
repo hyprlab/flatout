@@ -175,12 +175,24 @@ def test_the_footer_lists_other_projects_that_open_in_a_new_tab(client, csrf, ad
     assert 'src="https://example.com/feed.svg"' in panel and "A feed reader." in panel
     assert 'project__icon--letter" aria-hidden="true">C<' in panel   # no icon: the first letter
     assert "Unlinked" not in panel and "--cols: 2" in panel
+    assert "projects__grid--beside" not in panel                     # the icon above the name by default
+
+
+def test_the_other_projects_can_sit_beside_their_icons(client, csrf, admin):
+    items = [{"name": n, "url": f"https://{n}.example"} for n in ("a", "b", "c")]
+    resp = client.patch("/api/v1/site", json={"footer": {"projects": {"layout": "beside", "items": items}}},
+                        headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    footer = preview(client).split("<footer")[1]
+    assert 'class="projects__grid projects__grid--beside" style="--cols: 2"' in footer
+    resp = client.patch("/api/v1/site", json={"footer": {"projects": {"layout": "sideways"}}}, headers=h(csrf))
+    assert resp.status_code == 422
 
 
 def test_a_site_from_before_gets_an_empty_list_of_other_projects():
     doc = {"footer": {"tagline": "x"}}
     assert site_schema.add_footer_projects(doc)
-    assert doc["footer"]["projects"] == {"label": "More projects", "items": []}
+    assert doc["footer"]["projects"] == {"label": "More projects", "layout": "stacked", "items": []}
     assert not site_schema.add_footer_projects(doc)
 
 

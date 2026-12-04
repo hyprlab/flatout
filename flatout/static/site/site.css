@@ -2373,6 +2373,7 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   font-size: 1.35rem;
   font-weight: 800;
 }
+.project__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .project__name { font-size: .92rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .project__desc {
   font-size: .8rem;
@@ -2382,6 +2383,22 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* Layout "beside": the name and description to the right of the icon. */
+.projects__grid--beside { grid-template-columns: repeat(var(--cols, 2), minmax(0, 250px)); }
+.projects__grid--beside .project {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+}
+.projects__grid--beside .project__icon { width: 42px; height: 42px; margin: 0; border-radius: 11px; flex: none; }
+.projects__grid--beside .project__icon--letter { font-size: 1.2rem; }
+.projects__grid--beside .project__text { padding-top: 1px; }
+.projects__grid--beside .project:hover .project__icon { transform: scale(1.05); }
+@media (max-width: 520px) {
+  .projects__grid--beside { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .projects__sheet, .projects.is-open .projects__sheet, .projects__grid > li, .projects.is-open .projects__grid > li,

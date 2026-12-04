@@ -132,7 +132,8 @@
           </button>
           <div class="projects__panel" id="footer-projects">
             <div class="projects__sheet">
-              <ul class="projects__grid" style="--cols: {{ [projects|length, 3]|min }}" aria-label="{{ plabel }}">
+              {%- set beside = doc.footer.projects.get('layout') == 'beside' %}
+              <ul class="projects__grid{% if beside %} projects__grid--beside{% endif %}" style="--cols: {{ [projects|length, 2 if beside else 3]|min }}" aria-label="{{ plabel }}">
                 {%- for p in projects %}
                 <li style="--i: {{ loop.index0 }}">
                   <a class="project" href="{{ p.href }}" target="_blank" rel="noopener">
@@ -141,8 +142,10 @@
                     {%- else %}
                     <span class="project__icon project__icon--letter" aria-hidden="true">{{ s.fill(p.name)[:1]|upper }}</span>
                     {%- endif %}
-                    <span class="project__name">{{ s.fill(p.name) }}</span>
-                    {%- if p.description %}<span class="project__desc">{{ s.fill(p.description) }}</span>{% endif %}
+                    <span class="project__text">
+                      <span class="project__name">{{ s.fill(p.name) }}</span>
+                      {%- if p.description %}<span class="project__desc">{{ s.fill(p.description) }}</span>{% endif %}
+                    </span>
                   </a>
                 </li>
                 {%- endfor %}

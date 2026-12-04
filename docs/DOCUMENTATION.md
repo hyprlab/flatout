@@ -84,7 +84,8 @@ Everything on the homepage is set in the admin; there is no template to edit.
   The footer's **Other projects** lists the maker's other work, each with an
   icon, a name, a short description and a link. The footer then shows a
   button that opens into a panel of them when a mouse rests on it or when
-  it is tapped; each opens in a new tab.
+  it is tapped; each opens in a new tab. Its layout puts each name and
+  description under its icon or beside it.
 - **Design** sets every color, for light and dark separately: the switch at
   the top of Colors picks the mode being edited, and the preview follows it.
   It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
