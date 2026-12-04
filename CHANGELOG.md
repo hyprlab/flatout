@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Security
+- cryptography 51.0.1, which fixes the advisories published against 46.0.5
+  (among them GHSA-537c-gmf6-5ccf)
+
 ## [2.11.0] — 2026-12-04
 
 ### Added
