@@ -301,7 +301,7 @@
     ["app", "Name and links", "Name, tagline, source and bug links, license"],
     ["images", "Images", "Icon, wordmark, social preview"],
     ["nav", "Header", "Links and the install button"],
-    ["footer", "Footer", "Links, credit, buttons, small print"],
+    ["footer", "Footer", "Links, credit, buttons, other projects, small print"],
     ["install", "Install dialog", "The ways to install it offered"],
     ["install_beta", "Beta install dialog", "The beta's: the same as the release's, or its own"],
     ["seo", "Search and sharing", "Page title and description"],
@@ -927,6 +927,7 @@
     return call("GET", "/api/v1/site?version=draft").then(function (data) {
       E.doc = data.document;
       if (!E.doc.install_beta) E.doc.install_beta = defaultFor(S.document.fields.install_beta);
+      if (!E.doc.footer.projects) E.doc.footer.projects = defaultFor(S.document.fields.footer.fields.projects);
       E.base = data.updated.updated_at;
       E.hasChanges = data.has_unpublished_changes;
       updateButtons();

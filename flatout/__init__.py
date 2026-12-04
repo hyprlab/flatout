@@ -482,6 +482,19 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site's beta install dialog got settings of its own, off", name)
 
+    # The footer can list the maker's other projects (2.13.0). A site made
+    # before gets the empty list; a document that has one is left alone.
+    from .site_schema import add_footer_projects
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_footer_projects(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's footer got an empty list of other projects", name)
+
 
 def _start_worker(app: Flask) -> None:
     """Background thread for periodic work (worker.py).

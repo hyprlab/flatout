@@ -2,8 +2,8 @@
  *
  * Sections, in order: the theme switch, the header that trims as the page
  * scrolls, the hero screenshot's tilt, scroll reveals, the screenshot
- * lightbox, the install dialog, copy buttons, and the distro tabs. Each
- * guards on the elements it needs.
+ * lightbox, the install dialog, copy buttons, the distro tabs, and the
+ * footer's other projects. Each guards on the elements it needs.
  *
  * The editor's preview patches each change into the page instead of
  * reloading it (editor.js). For that it gets the page as the server sent it,
@@ -423,6 +423,62 @@
         next.focus();
         select(next);
       });
+    });
+  });
+
+  /* ————— Other projects ————— */
+  // The footer's button grows into a panel of the maker's other projects.
+  // A mouse opens it by resting on it and closes it by leaving; a tap, a
+  // click or Enter opens it until a second press, Escape, or a press or
+  // focus elsewhere. It grows from whichever side of the button has room.
+  on("[data-projects]", function (box) {
+    var toggle = box.querySelector(".projects__toggle");
+    var panel = box.querySelector(".projects__panel");
+    var timer = null, viaHover = false;
+    function isOpen() { return box.classList.contains("is-open"); }
+    function set(open, hover) {
+      clearTimeout(timer);
+      viaHover = open && !!hover;
+      if (open === isOpen()) return;
+      if (open) {
+        box.style.setProperty("--tw", toggle.offsetWidth + "px");
+        box.style.setProperty("--th", toggle.offsetHeight + "px");
+        // Never closer to the screen's edge than the button's side of the
+        // page is: the panel keeps the same margin on both sides.
+        box.style.removeProperty("--pmax");
+        var r = toggle.getBoundingClientRect();
+        var room = document.documentElement.clientWidth;
+        var start = r.right - panel.offsetWidth < 8 && r.left + panel.offsetWidth <= room - 8;
+        if (r.right - panel.offsetWidth < 8 && !start) start = r.left < room - r.right;
+        box.classList.toggle("projects--start", start);
+        box.style.setProperty("--pmax", Math.max(start ? room - 2 * r.left : 2 * r.right - room, r.width) + "px");
+      }
+      box.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    box.addEventListener("pointerenter", function (e) {
+      if (e.pointerType !== "mouse" || isOpen()) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () { set(true, true); }, 70);
+    });
+    box.addEventListener("pointerleave", function (e) {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(timer);
+      if (isOpen() && viaHover) timer = setTimeout(function () { set(false); }, 240);
+    });
+    toggle.addEventListener("click", function () {
+      // A click on a panel the pointer opened keeps it open after leaving.
+      if (isOpen() && viaHover) { viaHover = false; return; }
+      set(!isOpen());
+    });
+    document.addEventListener("pointerdown", function (e) {
+      if (isOpen() && !box.contains(e.target)) set(false);
+    });
+    box.addEventListener("focusout", function (e) {
+      if (isOpen() && e.relatedTarget && !box.contains(e.relatedTarget)) set(false);
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) { set(false); toggle.focus(); }
     });
   });
 })();

@@ -153,6 +153,37 @@ def test_the_footer_can_have_a_wordmark_of_its_own(client, csrf, admin):
     assert "wm.svg" not in header                       # the header keeps the name as text
 
 
+def test_the_footer_lists_other_projects_that_open_in_a_new_tab(client, csrf, admin):
+    assert 'data-projects' not in preview(client)       # hidden until a project has a name and a link
+    projects = {"label": "More from Hyprlab", "items": [
+        {"icon": "https://example.com/feed.svg", "name": "Hyprfeed", "description": "A feed reader.",
+         "url": "https://hyprfeed.app"},
+        {"name": "Cargo", "url": "https://cargo.example"},
+        {"name": "Unlinked", "url": ""},
+        {"name": "Sneaky", "url": "javascript:alert(1)"},
+    ]}
+    resp = client.patch("/api/v1/site", json={"footer": {"projects": projects}}, headers=h(csrf))
+    assert resp.status_code == 422                      # a javascript: link is refused
+    projects["items"].pop()
+    resp = client.patch("/api/v1/site", json={"footer": {"projects": projects}}, headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    footer = preview(client).split("<footer")[1]
+    panel = footer[footer.index("data-projects"):footer.index("footer__legal")]
+    assert "More from Hyprlab" in panel and 'aria-expanded="false"' in panel
+    links = re.findall(r'<a class="project" href="([^"]+)" target="_blank" rel="noopener">', panel)
+    assert links == ["https://hyprfeed.app", "https://cargo.example"]
+    assert 'src="https://example.com/feed.svg"' in panel and "A feed reader." in panel
+    assert 'project__icon--letter" aria-hidden="true">C<' in panel   # no icon: the first letter
+    assert "Unlinked" not in panel and "--cols: 2" in panel
+
+
+def test_a_site_from_before_gets_an_empty_list_of_other_projects():
+    doc = {"footer": {"tagline": "x"}}
+    assert site_schema.add_footer_projects(doc)
+    assert doc["footer"]["projects"] == {"label": "More projects", "items": []}
+    assert not site_schema.add_footer_projects(doc)
+
+
 def test_the_small_print_takes_links(client, csrf, admin):
     client.patch("/api/v1/site", json={"footer": {"legal": "© {year} [Hyprlab](https://hyprlab.co) · "
                                                            '<a href="https://example.com/license">AGPLv3</a>'}},

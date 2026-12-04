@@ -360,6 +360,16 @@ class Renderer:
     def pages(self, where: str) -> list[dict]:
         return [p for p in self.doc["pages"] if p["published"] and p.get(where)]
 
+    def projects(self) -> list[dict]:
+        """The footer's other projects that have a name and a safe link,
+        with the link filled."""
+        out = []
+        for p in self.doc["footer"].get("projects", {}).get("items", []):
+            href = self.link(p.get("url", ""))
+            if p.get("name") and href:
+                out.append({**p, "href": href})
+        return out
+
     def docs_link(self, where: str) -> dict | None:
         from .docs import nav_link
         return nav_link(self, where)

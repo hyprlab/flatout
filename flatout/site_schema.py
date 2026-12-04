@@ -205,6 +205,30 @@ def link_item():
     })
 
 
+# The footer's button that opens into a panel of the maker's other projects,
+# each with its icon, name and a line about it, opening in a new tab.
+PROJECTS = group("Other projects", {
+    "label": text("Button label", "More projects", max=40,
+                  help="The footer shows the button once a project has a name and a link."),
+    "items": items("Projects", group("Project", {
+        "icon": image("Icon", help="Square, at least 96 px. SVG or PNG. Without one, the name's first letter."),
+        "name": text("Name", max=60),
+        "description": text("Short description", max=120, help="One line under the name."),
+        "url": url("Link", help="Opens in a new tab."),
+    }), [], max=24, item_label="project", title_field="name"),
+})
+
+
+def add_footer_projects(doc: dict) -> bool:
+    """Give a document made before the footer could list other projects its
+    empty projects part. False when it has one already."""
+    footer = doc.get("footer")
+    if not isinstance(footer, dict) or "projects" in footer:
+        return False
+    footer["projects"] = PROJECTS.default_value()
+    return True
+
+
 PAGE_KINDS = [("text", "Text"), ("releases", "Release notes")]
 
 
@@ -933,6 +957,7 @@ DOCUMENT = group("Site", {
             "logo_dark": image("Logo in dark mode"),
         }),
         "buttons": buttons("Buttons", [], max=6),
+        "projects": PROJECTS,
         "legal": text("Small print", "© {year} {app_name}", max=300,
                        help="**Bold** and [links](https://…) work."),
     }),

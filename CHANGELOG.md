@@ -6,6 +6,11 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- The footer can show your other projects: a button that opens into a panel
+  of their icons, names and short descriptions, each opening in a new tab. Set
+  them under Footer, Other projects, in the site editor.
+
 ## [2.12.0] — 2026-12-04
 
 ### Added

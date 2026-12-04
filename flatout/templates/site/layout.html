@@ -105,7 +105,8 @@
     </div>
     {%- set made = doc.footer.made_by %}
     {%- set footer_buttons = doc.footer.buttons|selectattr('url')|list %}
-    {%- if made.name or made.logo or footer_buttons %}
+    {%- set projects = s.projects() %}
+    {%- if made.name or made.logo or footer_buttons or projects %}
     <div class="container footer__coffee">
       <div class="footer__made">
         {%- if made.name or made.logo %}
@@ -121,6 +122,35 @@
         {%- endif %}
       </div>
       <div class="footer__corner">
+        {%- if projects %}
+        {%- set plabel = s.fill(doc.footer.projects.label) or 'More projects' %}
+        <div class="projects" data-projects>
+          <button class="projects__toggle" type="button" aria-expanded="false" aria-controls="footer-projects">
+            <svg class="projects__glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1.6"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.6"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.6"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.6"/></svg>
+            <span>{{ plabel }}</span>
+            <svg class="projects__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
+          </button>
+          <div class="projects__panel" id="footer-projects">
+            <div class="projects__sheet">
+              <ul class="projects__grid" style="--cols: {{ [projects|length, 3]|min }}" aria-label="{{ plabel }}">
+                {%- for p in projects %}
+                <li style="--i: {{ loop.index0 }}">
+                  <a class="project" href="{{ p.href }}" target="_blank" rel="noopener">
+                    {%- if p.icon %}
+                    <img class="project__icon" src="{{ p.icon }}" alt="" width="48" height="48" loading="lazy">
+                    {%- else %}
+                    <span class="project__icon project__icon--letter" aria-hidden="true">{{ s.fill(p.name)[:1]|upper }}</span>
+                    {%- endif %}
+                    <span class="project__name">{{ s.fill(p.name) }}</span>
+                    {%- if p.description %}<span class="project__desc">{{ s.fill(p.description) }}</span>{% endif %}
+                  </a>
+                </li>
+                {%- endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+        {%- endif %}
         {%- for b in footer_buttons if s.link(b.url) %}
         <a class="btn btn--{{ b.style }} btn--sm" href="{{ s.link(b.url) }}"{% if s.link(b.url).startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ s.icon(b.icon, 'btn__icon') }}{{ s.fill(b.label) }}</a>
         {%- endfor %}

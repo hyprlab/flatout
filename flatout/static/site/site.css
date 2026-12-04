@@ -2245,3 +2245,143 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
 /* No frame: the picture alone, still lifting on hover to say it opens. */
 .gallery--frame-none .gallery__frame,
 .gallery--frame-none .gallery__frame:hover { background: none; border-color: transparent; box-shadow: none; padding: 0; }
+
+/* ———————— Other projects ———————— */
+/* The footer's button and the panel it grows into. The panel sits behind
+   the button with the button at its bottom corner; closed, it is clipped to
+   the button's own shape, and opening unclips it to a rounded card, so the
+   button seems to unfold. The drop shadow is on the unclipped wrapper so it
+   follows the shape as it grows. site.js sets --tw and --th to the button's
+   size and .projects--start when the panel must grow rightward instead. */
+.projects {
+  --pr: clamp(14px, var(--radius-lg), 26px);
+  position: relative;
+  display: inline-flex;
+}
+.projects.is-open { z-index: 30; }
+.projects__toggle {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px 10px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.projects__toggle:hover { background: var(--hover, var(--bg-tint)); }
+.projects__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.projects__glyph { width: 15px; height: 15px; fill: var(--accent); flex: none; }
+.projects__glyph rect { transition: transform .35s cubic-bezier(.16, 1, .3, 1); transform-origin: 8px 8px; }
+.projects__chevron {
+  width: 14px; height: 14px; flex: none; margin-left: -2px;
+  fill: none; stroke: var(--ink-soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .35s cubic-bezier(.16, 1, .3, 1);
+}
+.projects.is-open .projects__toggle { background: transparent; border-color: transparent; box-shadow: none; }
+.projects.is-open .projects__chevron { transform: rotate(180deg); }
+.projects.is-open .projects__glyph rect { transform: scale(.82); }
+
+.projects__panel {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  width: max-content;
+  min-width: var(--tw, 0px);
+  max-width: var(--pmax, calc(100vw - 32px));
+  visibility: hidden;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, .16)) drop-shadow(0 2px 6px rgba(0, 0, 0, .08));
+  transition: visibility 0s linear .3s;
+}
+.projects--start .projects__panel { right: auto; left: 0; }
+.projects.is-open .projects__panel { visibility: visible; transition-delay: 0s; }
+.projects__sheet {
+  padding: 10px 10px calc(var(--th, 40px) + 8px);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--pr);
+  clip-path: inset(calc(100% - var(--th, 40px)) 0 0 calc(100% - var(--tw, 40px)) round calc(var(--th, 40px) / 2));
+  transition: clip-path .28s cubic-bezier(.4, 0, .2, 1);
+}
+.projects--start .projects__sheet {
+  clip-path: inset(calc(100% - var(--th, 40px)) calc(100% - var(--tw, 40px)) 0 0 round calc(var(--th, 40px) / 2));
+}
+.projects.is-open .projects__sheet {
+  clip-path: inset(0 round var(--pr));
+  transition: clip-path .46s cubic-bezier(.16, 1, .3, 1);
+}
+
+.projects__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 150px));
+  gap: 4px;
+}
+.projects__grid > li {
+  opacity: 0;
+  transform: translateY(10px) scale(.97);
+  transition: opacity .15s ease, transform .2s ease;
+}
+.projects.is-open .projects__grid > li {
+  opacity: 1;
+  transform: none;
+  transition: opacity .3s ease calc(90ms + var(--i, 0) * 35ms), transform .45s cubic-bezier(.16, 1, .3, 1) calc(90ms + var(--i, 0) * 35ms);
+}
+.project {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  padding: 14px 10px 12px;
+  border-radius: calc(var(--pr) - 6px);
+  text-align: center;
+  color: var(--ink);
+  transition: background-color .15s ease;
+}
+.project:hover { background: var(--hover, var(--bg-tint)); text-decoration: none; }
+.project:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.project__icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 7px;
+  border-radius: 12px;
+  object-fit: contain;
+  transition: transform .25s cubic-bezier(.16, 1, .3, 1);
+}
+.project:hover .project__icon { transform: translateY(-2px) scale(1.04); }
+.project__icon--letter {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.project__name { font-size: .92rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.project__desc {
+  font-size: .8rem;
+  line-height: 1.38;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .projects__sheet, .projects.is-open .projects__sheet, .projects__grid > li, .projects.is-open .projects__grid > li,
+  .projects__chevron, .projects__glyph rect { transition: none; }
+}
