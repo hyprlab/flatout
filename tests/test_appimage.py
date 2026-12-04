@@ -298,7 +298,6 @@ def test_the_install_dialog_offers_the_appimage(client, csrf, admin, run_jobs, z
     page = client.get("/").get_data(as_text=True)
     assert 'data-method="appimage"' in page
     assert 'href="http://localhost/download/App-x86_64.AppImage"' in page
-    assert "Gear Lever" in page
 
 
 @pytest.mark.skipif(not shutil.which("zsyncmake"), reason="needs zsyncmake (tools/test-in-docker.sh)")

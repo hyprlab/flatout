@@ -134,6 +134,7 @@ def test_an_architecture_left_behind_is_named(app, client, csrf, admin):
     assert stable["builds"]["aarch64"]["version"] == "1.9"
     assert stable["arches"] == ["x86_64", "aarch64"]   # the dialog lists Intel/AMD first
 
+    client.patch("/api/v1/site", json={"install": {"show_version": True}}, headers=h(csrf))
     client.post("/api/v1/site/publish", json={}, headers=h(csrf))
     home = client.get("/").data.decode()
     assert "Version 1.10 (ARM: 1.9)" in home

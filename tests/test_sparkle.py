@@ -525,7 +525,7 @@ def test_the_mac_icon_heads_the_mac_instructions(app, client, csrf, admin, run_j
     assert 'src="/static/site/placeholder-icon.svg"' in head
     macos = page[page.index('data-method="macos"'):]
     macos = macos[:macos.index("</section>")]
-    assert macos.index(f'<img class="how__icon" src="{mac}"') < macos.index("for your Mac.")
+    assert macos.index(f'<img class="how__icon" src="{mac}"') < macos.index("Open the download")
     assert page.count("how__icon") == 1
     # No Mac icon: nothing above the text.
     client.patch("/api/v1/site", json={"install": {"macos_icon": ""}}, headers=h(csrf))

@@ -112,7 +112,7 @@ def test_errors_are_json_for_the_api_and_the_site_404_for_people(client, csrf, a
     api = client.get("/api/v1/releases/999", headers={"X-CSRF": csrf})
     assert api.status_code == 404 and "error" in api.get_json()
     page = client.get("/no-such-page")
-    assert page.status_code == 404 and b"There is nothing at this address" in page.data
+    assert page.status_code == 404 and b"It may have been moved or never existed." in page.data
     admin_page = client.get("/admin/no-such-page")
     assert admin_page.status_code == 404 and b"error-code" in admin_page.data
 

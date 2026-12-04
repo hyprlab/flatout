@@ -6,6 +6,17 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- A new site starts with shorter wording. The install dialog names its
+  formats Install via Flatpakref, Full Flatpak download, Fedora package and
+  Debian and Ubuntu package, leaves out the version line and the text above
+  each format's buttons, and offers a Using Bazaar? tip in place of adding
+  the repository as a format of its own. The beta section, the install
+  guide's requirements, the page not found, the privacy and terms pages and
+  the footer's credit start with plainer text, and a word on reporting bugs
+  closes the install guide in place of a separate section. Existing sites
+  keep their own text.
+
 ## [2.13.2] — 2026-12-04
 
 ### Changed

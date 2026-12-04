@@ -40,7 +40,7 @@ def test_every_problem_is_reported_with_its_path():
     with pytest.raises(site_schema.Invalid) as err:
         site_schema.validate(doc)
     paths = {e["path"] for e in err.value.errors}
-    assert {"$.theme.light.accent", "$.sections[0].title", "$.sections[11].id", "$.pages[0].slug",
+    assert {"$.theme.light.accent", "$.sections[0].title", "$.sections[10].id", "$.pages[0].slug",
             "$.nav.unknown"} <= paths
 
 

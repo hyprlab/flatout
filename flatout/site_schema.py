@@ -436,18 +436,18 @@ SECTION_TYPES: dict[str, SectionType] = {
         "Beta channel", "How to install the beta. Shown only while a beta release exists.",
         {
             "icon": image("Icon", help="Optional, above the title: the beta's own app icon, say."),
-            "title": text("Title", "Try the {app_name} beta", max=160),
+            "title": text("Title", "Install {app_name} beta", max=160),
             "lead": markdown("Introduction", max=600),
-            "show_version": boolean("Show the beta's version", True),
+            "show_version": boolean("Show the beta's version", False),
             "warning": markdown("Warning box", max=2000),
             "body": markdown("Text", max=4000),
-            "button_label": text("Button label", "Download the beta", max=60),
+            "button_label": text("Button label", "Download beta", max=60),
             "chooser": boolean("Button opens the install dialog", True,
                                help="The beta's own dialog: its machines and every way it is published, as the "
                                     "install dialog has the stable release's. Off, the button downloads the "
                                     "beta's install file."),
             "button_at": select("Button goes", [("warning", "After the warning"), ("text", "After the text")],
-                                "warning"),
+                                "text"),
             "button_note": text("Note under the button", max=300),
             "command_intro": text("Before the command", max=300,
                                   help="Such as: Prefer the terminal? Install it with:"),
@@ -703,6 +703,11 @@ THEME = group("Design", {
 
 # The built-in tip under a Flatpak format: the same install, as a command.
 _TERMINAL_TIP = {"title": "Prefer the terminal?", "text": "", "command": "{command}"}
+# Bazaar finds apps only in repositories it knows, so it can't open the install file.
+_BAZAAR_TIP = {"title": "Using Bazaar?",
+               "text": "Bazaar does not install from this file yet: it only finds apps in repositories it already "
+                       "knows. Add the {app_name} repository once, then search for {app_name} in Bazaar:",
+               "command": "flatpak remote-add --if-not-exists {remote_name} {flatpakrepo_url}"}
 
 INSTALL_TIP = group("Tip", {
     "title": text("Title", "", max=80, help="Shown folded, such as: Using Bazaar?"),
@@ -713,12 +718,12 @@ INSTALL_TIP = group("Tip", {
 })
 
 
-def _install_format(key, offer, title, above, below, tips, url=None, help="", extra=None):
+def _install_format(key, offer, title, above, below, tips, url=None, help="", extra=None, offered=True):
     """One way to install's fields, the same for each: offered or not, its
     name, the text above and below its buttons (or commands), and its tips.
     A format's own fields (extra) come before its text."""
     out = {
-        f"{key}_method": boolean(offer, True, help=help),
+        f"{key}_method": boolean(offer, offered, help=help),
         f"{key}_title": text("Name", title, max=80),
     }
     if url is not None:
@@ -813,23 +818,20 @@ def install_fields(title: str) -> dict:
     own (install_beta) have the same ones."""
     return {
         "title": text("Title", title, max=120),
-        "show_version": boolean("Show the version under the title", True),
+        "show_version": boolean("Show the version under the title", False),
         "flatpak_setup_url": url("Flatpak setup guide", "https://flatpak.org/setup/"),
-        "footer": markdown("Small print", "Every option installs the same app and keeps it updated.", max=2000),
+        "footer": markdown("Small print", "", max=2000),
         # Every way to install has the same fields, in a fold of its own in
         # the editor: whether it's offered, its name in the list, text above
         # and below its buttons (or its commands), and folded tips. Every
         # default is the built-in text; emptying a field leaves that piece out.
-        **_install_format("ref", "Offer the install file (.flatpakref)", "Install file",
-                          "A small file your app store opens, and keeps the app updated.",
-                          "**Open the downloaded file** and your app store (GNOME Software, KDE Discover or "
-                          "similar) installs {app_name} and keeps it updated. New to Flatpak? "
-                          "[Set it up for your distro]({flatpak_setup_url}) first.",
-                          [_TERMINAL_TIP]),
-        **_install_format("bundle", "Offer the full .flatpak download", "Full download",
-                          "The whole app in one .flatpak file.",
-                          "**Open it like any download** and your app store installs it. Flatpak has to be "
-                          "[set up]({flatpak_setup_url}) already.",
+        # The list already names each format and its machines, so the text is
+        # kept to what the buttons and commands don't say.
+        **_install_format("ref", "Offer the install file (.flatpakref)", "Install via Flatpakref",
+                          "", "Update repo bundled",
+                          [_BAZAAR_TIP, _TERMINAL_TIP]),
+        **_install_format("bundle", "Offer the full .flatpak download", "Full Flatpak download",
+                          "", "Update repo bundled",
                           [_TERMINAL_TIP],
                           url=url("Address",
                                   help="Empty serves the bundles uploaded here. Another address, such as a GitHub "
@@ -839,34 +841,23 @@ def install_fields(title: str) -> dict:
                           "For app stores that only search repositories they know.\n\n"
                           "Add the repository once, then find {app_name} in your app store or install it from "
                           "a terminal:",
-                          "", []),
-        **_install_format("rpm", "Offer the dnf repository", "Fedora and dnf",
-                          "Add the repository once; {app_name} then updates with the rest of the system.",
-                          "GNOME Software and KDE Discover show its updates too. Fedora, RHEL and their relatives.",
+                          "", [], offered=False,
+                          help="The install file's Bazaar tip adds the repository too."),
+        **_install_format("rpm", "Offer the dnf repository", "Fedora package", "", "",
                           [], help="Shown once an RPM is published under Releases."),
-        **_install_format("deb", "Offer the apt repository", "Debian, Ubuntu and apt",
-                          "Add the repository once; {app_name} then updates with the rest of the system.",
-                          "The file carries the repository's signing key. Debian 12, Ubuntu 22.04 and newer.",
+        **_install_format("deb", "Offer the apt repository", "Debian and Ubuntu package", "", "",
                           [], help="Shown once a Debian package is published under Releases."),
-        **_install_format("appimage", "Offer the AppImage", "AppImage",
-                          "One file that runs on most distributions and updates from this site.",
-                          "**Open it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever)** to add "
-                          "{app_name} to your applications and get its updates; AppImageLauncher works too. Each "
-                          "AppImage already knows where its updates come from.",
-                          [{"title": "Prefer the terminal?",
-                            "text": "Make the file executable with `chmod +x` and run it. `appimageupdatetool` "
-                                    "brings it up to date from this site.",
-                            "command": ""}],
-                          help="Shown once an AppImage is published under Releases."),
+        **_install_format("appimage", "Offer the AppImage", "AppImage", "", "",
+                          [], help="Shown once an AppImage is published under Releases."),
         **_install_format("macos", "Offer the Mac app", "macOS",
-                          "{app_name} for your Mac.",
+                          "",
                           "**Open the download** and move {app_name} to your Applications folder.",
                           [], help="Shown once a Mac app is published under Releases. Chosen first for visitors "
                                    "on a Mac.",
                           extra={"icon": image("Mac icon", help="Shown above the Mac app's instructions, 96 px wide. "
                                                                 "Optional.")}),
         **_install_format("windows", "Offer the Windows app", "Windows",
-                          "{app_name} for Windows.",
+                          "",
                           "**Open the download** and follow the installer.",
                           [], help="Shown once a Windows app (.exe or .msi) is published under Releases. Chosen "
                                    "first for visitors on Windows.",
@@ -956,7 +947,7 @@ DOCUMENT = group("Site", {
         "show_install_link": boolean("Link to the install dialog", True),
         "show_admin_link": boolean("Link to the admin sign-in", False),
         "made_by": group("Made by", {
-            "label": text("Label", "Made by", max=40),
+            "label": text("Label", "Built by", max=40),
             "name": text("Name", "", max=80, help="Leave the name and logos empty to hide the line."),
             "url": url("Link"),
             "logo": image("Logo"),
@@ -977,9 +968,9 @@ DOCUMENT = group("Site", {
         **install_fields("Install the {app_name} beta"),
     }, folds=INSTALL_FOLDS),
     "not_found": group("Page not found", {
-        "title": text("Title", "There is nothing at this address", max=120),
-        "message": markdown("Message", "The page may have moved, or the link may be mistyped.", max=600),
-        "button": text("Button label", "Go to the homepage", max=60),
+        "title": text("Title", "Page not found", max=120),
+        "message": markdown("Message", "We couldn't find that page. It may have been moved or never existed.", max=600),
+        "button": text("Button label", "Back to home", max=60),
     }),
     "sections": items("Sections", group("Section", {}), max=60, item_label="section"),
     "pages": items("Pages", group("Page", {
@@ -1061,12 +1052,11 @@ def default_document() -> dict:
                  title="A short headline about what {app_name} does",
                  subtitle="One or two sentences that tell a visitor why they want it. "
                           "Edit this text, the colors, the icon and every section below in the admin.",
-                 buttons=[{"label": "Source code", "url": "{source_url}", "icon": "github", "style": "ghost"}],
+                 buttons=[{"label": "View on GitHub", "url": "{source_url}", "icon": "github", "style": "ghost"}],
                  badges=[{"text": "Free and open source", "color": "green"},
                          {"text": "Updates through your app store", "color": "blue"},
                          {"text": "Flatpak", "color": "yellow"}]),
         _section("features", "features",
-                 title="What it does",
                  cards=[dict(card, link_label="", link_url="") for card in [
                      {"icon": "bolt", "color": "purple", "title": "Fast",
                       "body": "Say what makes it quick to start and pleasant to use."},
@@ -1077,7 +1067,7 @@ def default_document() -> dict:
                      {"icon": "refresh", "color": "yellow", "title": "Always up to date",
                       "body": "Updates arrive through Flatpak, like any other app."},
                  ]]),
-        _section("screenshots", "gallery", enabled=False, title="A closer look"),
+        _section("screenshots", "gallery", enabled=False),
         _section("why", "band",
                  eyebrow="Why {app_name}", title="A reason to choose it.",
                  lead="Explain in a sentence or two what sets it apart.",
@@ -1091,28 +1081,33 @@ def default_document() -> dict:
                  lead="Install it from this site's Flatpak repository. Updates arrive "
                       "through your app store or `flatpak update`.",
                  requirements=[
-                     {"title": "64-bit Linux.", "body": "Intel/AMD (`x86_64`), and ARM (`aarch64`) where a build is published."},
-                     {"title": "Flatpak, with Flathub.", "body": "{app_name} installs from {site_host}, and its shared runtime comes from Flathub the first time."},
+                     {"title": "64-bit Linux, Intel/AMD or ARM.", "body": ""},
+                     {"title": "For Flatpak installs: Flatpak with Flathub enabled.",
+                      "body": "{app_name} runs on a shared runtime from Flathub, so installing it pulls that runtime as well."},
                  ],
-                 distros=_distros()),
+                 distros=_distros(),
+                 closing=[{"text": "Find a bug or have a feature idea? The best way to reach the project is to open an "
+                                   "issue. Please search existing issues first, then include your {app_name} version, "
+                                   "your distro and the steps to reproduce.",
+                           "buttons": [{"label": "Report an issue on GitHub", "url": "{issues_url}",
+                                        "icon": "github", "style": "dark"}]}]),
         _section("beta", "beta",
-                 lead="The beta gets new features first, before they reach the stable release.",
-                 warning="**Beta builds can be unstable.** Features may change or break between versions.",
-                 body="The beta installs as the `beta` branch of the same app. Later betas arrive "
-                      "through `flatpak update` like any other app. Install it from a terminal with:\n\n"
-                      "`flatpak install --from {beta_flatpakref_url}`"),
+                 warning="**Beta builds may be buggy and unstable.**\n\n"
+                         "These are preview builds for testing: features may change, break or disappear.",
+                 command_intro="Prefer the terminal? Install it with:",
+                 command="flatpak install --from {beta_flatpakref_url}",
+                 after="Find something broken? Please [report it]({issues_url}) and mention the beta version "
+                       "you're using from the app's About window, along with your package format, architecture "
+                       "and OS version."),
         _section("whats-new", "releases"),
         _section("questions", "faq", enabled=False,
                  items=[{"question": "Is it free?", "answer": "Say how it is licensed."}]),
         _section("thanks", "people", enabled=False),
-        _section("contact", "cta", icon="chat", title="Questions or bugs?",
-                 lead="Tell us what went wrong, or what you would like it to do.",
-                 buttons=[{"label": "Report a bug", "url": "{issues_url}", "icon": "github", "style": "dark"}]),
     ]
     doc["pages"] = [
-        {"slug": "privacy", "title": "Privacy policy", "kind": "text", "published": False, "in_footer": True, "in_nav": False,
+        {"slug": "privacy", "title": "Privacy Policy", "kind": "text", "published": False, "in_footer": True, "in_nav": False,
          "body": "Say what {app_name} and this site collect, and what they don't."},
-        {"slug": "terms", "title": "Terms of use", "kind": "text", "published": False, "in_footer": True, "in_nav": False,
+        {"slug": "terms", "title": "Terms of Service", "kind": "text", "published": False, "in_footer": True, "in_nav": False,
          "body": "The terms that apply to {app_name} and this site."},
         release_notes_page(),
     ]

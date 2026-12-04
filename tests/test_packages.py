@@ -453,7 +453,7 @@ def test_the_install_dialog_offers_what_is_published(client, admin, app):
                                size=5 * 1048576, published_at=utcnow()))
         db.session.commit()
     page = client.get("/").get_data(as_text=True)
-    assert "has no release yet" not in page and "Version 1.2.0" in page
+    assert "has no release yet" not in page and 'data-method="rpm"' in page
     assert "sudo curl -fsSLo /etc/yum.repos.d/gnomish.repo http://localhost/rpm/gnomish.repo\nsudo dnf install gnomish" in page
     assert "http://localhost/download/gnomish-x86_64.rpm" in page
     assert 'data-method="files"' in page and "http://localhost/download/Gnomish-x86_64.AppImage" in page
@@ -479,7 +479,7 @@ def test_the_apt_method_s_wording(client, admin, app):
                                published_at=utcnow()))
         db.session.commit()
     page = client.get("/").get_data(as_text=True)
-    assert 'data-method="deb"' in page and "Debian, Ubuntu and apt" in page       # the built-in text to start with
+    assert 'data-method="deb"' in page and "Debian and Ubuntu package" in page    # the built-in text to start with
     assert "sudo curl -fsSLo /etc/apt/sources.list.d/gnomish.sources http://localhost/deb/gnomish.sources\n" \
            "sudo apt update &amp;&amp; sudo apt install gnomish" in page
     assert "<span>gnomish_1.2.0-1_amd64.deb</span>" in page                  # its file, named as it downloads
@@ -491,7 +491,7 @@ def test_the_apt_method_s_wording(client, admin, app):
     assert resp.status_code == 200, resp.get_json()
     assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
     page = client.get("/").get_data(as_text=True)
-    assert "Debian, Ubuntu and apt" not in page and "Debian package" in page
+    assert "Debian and Ubuntu package" not in page and "Debian package" in page
     assert "this site's apt repository" not in page                                # emptied, so left out
     assert "Add the Gnomish repository:" in page
     assert "<strong>Debian 13</strong>" in page
@@ -524,7 +524,7 @@ def test_the_beta_has_an_install_dialog_of_its_own(client, admin, app):
     assert 'href="#install-beta" data-install-open="beta"' in stable
     assert 'data-install-channel="beta"' in beta and 'name="install-method-beta"' in beta
     assert 'name="install-method"' not in beta and 'name="install-method-beta"' not in stable
-    assert "Version 1.3.0-beta.1" in beta and "-beta.flatpakref" in beta
+    assert "1.3.0-beta.1 · Intel/AMD" in beta and "-beta.flatpakref" in beta
     assert re.search(r'href="http://localhost/download/[^"]+-beta-x86_64\.flatpak"', beta)
     assert re.search(r'href="http://localhost/download/[^"]+-beta-aarch64\.flatpak"', beta)
     assert "sudo curl -fsSLo /etc/yum.repos.d/gnomish-beta.repo http://localhost/rpm/gnomish-beta.repo\n" \
@@ -581,17 +581,18 @@ def test_the_beta_dialog_can_have_settings_of_its_own(client, admin, app):
     # Only a beta: the release's dialog has nothing, the beta's everything.
     stable, beta = dialogs({"install": {"footer": "Release small print", "rpm_title": "Fedora"}})
     assert "has no release yet" in stable
-    assert "Try the Gnomish beta</h2>" in beta and "Release small print" in beta and "Fedora" in beta
+    assert "Install Gnomish beta</h2>" in beta and "Release small print" in beta and "Fedora" in beta
 
     stable, beta = dialogs({"install_beta": {"own": True, "title": "Gnomish, early", "footer": "Beta small print",
-                                             "rpm_title": "Fedora beta", "ref_method": False}})
+                                             "rpm_title": "Fedora beta", "ref_method": False,
+                                             "repo_method": True}})   # two formats, so the list names them
     assert "Gnomish, early</h2>" in beta and "Beta small print" in beta and "Fedora beta" in beta
     assert "Release small print" not in beta and 'value="ref"' not in beta and 'value="rpm"' in beta
     assert "Release small print" in stable and "Beta small print" not in stable
 
     # Off again, the release's settings come back; the beta's are kept.
     stable, beta = dialogs({"install_beta": {"own": False}})
-    assert "Release small print" in beta and "Try the Gnomish beta</h2>" in beta
+    assert "Release small print" in beta and "Install Gnomish beta</h2>" in beta
     assert client.get("/api/v1/site").get_json()["document"]["install_beta"]["footer"] == "Beta small print"
 
 

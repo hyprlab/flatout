@@ -154,7 +154,11 @@ Sections have finer controls where a layout calls for them:
   download button per machine, named after the file, with its version and
   size. The macOS fold takes a Mac icon of its own, which the dialog shows
   above the Mac app's instructions. The Windows fold has a line of its own,
-  Which one?, shown when there is both an `.exe` and an `.msi`.
+  Which one?, shown when there is both an `.exe` and an `.msi`. A new site's
+  dialog keeps its text short: no version line, nothing above the buttons,
+  and a Using Bazaar? tip under the install file that adds the repository,
+  which is why adding the repository starts switched off as a format of its
+  own.
 - **Beta install dialog**: the dialog the Beta channel section's button
   opens. It uses the install dialog's settings, with the beta section's title
   and icon, until **Settings of its own** is on; then it has every field the

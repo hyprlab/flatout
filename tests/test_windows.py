@@ -507,7 +507,7 @@ def test_the_install_dialog_offers_the_windows_app(app, client, csrf, admin, run
     page = site_page(client, csrf)
     windows_section = section(page, "windows")
     assert "/download/MyApp-x86_64.exe" in windows_section and "/download/MyApp-arm64.exe" in windows_section
-    assert "for Windows." in windows_section
+    assert "follow the installer" in windows_section
     assert "Which one?" not in windows_section   # only programs, nothing to choose between
     chips = page[page.index('value="windows"'):]
     chips = chips[:chips.index("</label>")]

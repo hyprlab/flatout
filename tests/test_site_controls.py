@@ -105,6 +105,7 @@ def test_a_text_section_s_width_buttons_and_fade(client, csrf, admin):
 
 def test_the_beta_section_s_own_layout(client, csrf, admin, repo_state):
     section(client, csrf, "beta", icon="https://example.com/beta.png", show_version=False, tinted=False,
+            body="The beta installs beside the app.",
             button_at="text", button_note="Opens in your app store.", command_intro="Or run:",
             command="flatpak install --from {beta_flatpakref_url}", after="Updates arrive by themselves.",
             width=640, reveal="whole")
@@ -114,7 +115,7 @@ def test_the_beta_section_s_own_layout(client, csrf, admin, repo_state):
     assert 'class="section"' in block and "section--tint" not in block
     assert 'class="beta__icon" src="https://example.com/beta.png" alt="Gnomish beta app icon"' in block
     assert "Beta 1.1.0-beta.1" not in block
-    assert block.index('class="prose beta__text') < block.index("Download the beta")   # text, then the button
+    assert block.index('class="prose beta__text') < block.index("Download beta")   # text, then the button
     assert "Opens in your app store." in block and "Or run:" in block
     assert re.search(r'<code id="beta-cmd">flatpak install --from http://localhost/flatpak/\S+-beta\.flatpakref</code>', block)
     assert 'style="max-width: 640px"' in block
@@ -208,9 +209,11 @@ def test_the_small_print_takes_links(client, csrf, admin):
 
 def test_the_install_dialog_s_wording(client, csrf, admin, repo_state):
     page = preview(client)
-    assert "Install file" in page and "Version 1.0.0" in page        # the built-in text to start with
+    # The built-in text to start with: no version, a Bazaar tip, nothing above the full download.
+    assert "Install via Flatpakref" in page and "Version 1.0.0" not in page
+    assert "<summary>Using Bazaar?</summary>" in page and "Update repo bundled" in page
     resp = client.patch("/api/v1/site", json={"install": {
-        "show_version": False, "ref_title": "Install via Flatpakref",
+        "show_version": True, "ref_title": "Install file",
         "ref_tips": [{"title": "Using Bazaar?", "text": "Add the repository once:",
                       "command": "flatpak remote-add x {site_url}/x"},
                      {"title": "Prefer the terminal?", "text": "", "command": "{command}"}],
@@ -218,7 +221,7 @@ def test_the_install_dialog_s_wording(client, csrf, admin, repo_state):
         "bundle_below": "Built for **{arch_name}**.", "bundle_above": ""}}, headers=h(csrf))
     assert resp.status_code == 200, resp.get_json()
     page = preview(client)
-    assert "Version 1.0.0" not in page and "Install via Flatpakref" in page
+    assert "Version 1.0.0" in page and "Install file" in page and "Install via Flatpakref" not in page
     assert "<summary>Using Bazaar?</summary>" in page and "flatpak remote-add x http://localhost/x" in page
     # Its tips in order, the second with the install command in place of {command}.
     ref = page[page.index('data-method="ref"'):page.index("</section>", page.index('data-method="ref"'))]
@@ -232,7 +235,6 @@ def test_the_install_dialog_s_wording(client, csrf, admin, repo_state):
     assert "curl -LO https://github.com/x/y/releases/latest/download/App-$(uname -m).flatpak\n" \
            "flatpak install ./App-$(uname -m).flatpak" in page
     assert '<strong><span class="dl-arch-name">Intel/AMD or ARM</span></strong>' in page
-    assert "The whole app in one .flatpak file." not in page        # emptied, so left out
     # No machine to pick, so nothing is greyed out.
     assert "install-arch" not in page and "data-arches" not in page
     # The RPM: its chips name Intel/AMD alone, and its file has its own button.
@@ -340,8 +342,8 @@ def test_a_site_saved_before_the_wording_fields_gets_the_built_in_text(app, clie
         row.data = json.dumps(doc)
         db.session.commit()
     page = preview(client)
-    assert "Install file" in page and "Open the downloaded file" in page and "Version 1.0.0" in page
-    assert "<summary>Prefer the terminal?</summary>" in page
+    assert "Install via Flatpakref" in page and "Update repo bundled" in page and "Version 1.0.0" not in page
+    assert "<summary>Using Bazaar?</summary>" in page and "<summary>Prefer the terminal?</summary>" in page
 
 
 def test_the_not_found_page_s_wording(app, client, csrf, admin):
@@ -349,7 +351,7 @@ def test_the_not_found_page_s_wording(app, client, csrf, admin):
     client.patch("/api/v1/site/status", json={"status": "published"}, headers=h(csrf))
     visitor = app.test_client()
     page = visitor.get("/no-such-page")
-    assert page.status_code == 404 and b"There is nothing at this address" in page.data
+    assert page.status_code == 404 and b"It may have been moved or never existed." in page.data
     client.patch("/api/v1/site", json={"not_found": {"title": "Lost in the mail", "message": "Not here.",
                                                      "button": "Back to home"}}, headers=h(csrf))
     client.post("/api/v1/site/publish", json={}, headers=h(csrf))
