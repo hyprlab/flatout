@@ -14,7 +14,7 @@
   <div class="container">
     {{ head(s, sec) }}
     {%- if ns.row %}
-    <div class="gallery gallery--row" style="grid-template-columns: {% for c in ns.cols %}minmax(0, {{ '%.3f'|format(c / 1000) }}fr){% if not loop.last %} {% endif %}{% endfor %}">
+    <div class="gallery gallery--row gallery--frame-{{ sec.frame or 'tint' }}" style="grid-template-columns: {% for c in ns.cols %}minmax(0, {{ '%.3f'|format(c / 1000) }}fr){% if not loop.last %} {% endif %}{% endfor %}">
       {%- for item in shown %}
       <figure class="gallery__item" style="--col: {{ loop.index }}">
         <div class="gallery__frame reveal-me">{{ picture(item.image, item.image_dark, s.fill(item.alt), '', 'data-zoom', 'lazy', s.image_size(item.image)) }}</div>
@@ -25,7 +25,7 @@
       {%- endfor %}
     </div>
     {%- else %}
-    <div class="gallery gallery--{{ [shown|length, 3]|min }}">
+    <div class="gallery gallery--{{ [shown|length, 3]|min }} gallery--frame-{{ sec.frame or 'tint' }}">
       {%- for item in shown %}
       <figure class="gallery__item reveal-me">
         <div class="gallery__frame">{{ picture(item.image, item.image_dark, s.fill(item.alt), '', 'data-zoom', 'lazy', s.image_size(item.image)) }}</div>

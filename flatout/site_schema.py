@@ -180,6 +180,11 @@ PALETTE = [
 ]
 
 
+# Around each screenshot of a gallery: the theme's panel color, the card
+# color, a wash of the accent or a palette color, or nothing.
+FRAMES = [("tint", "Panel color"), ("surface", "Card color"), ("accent", "Accent")] + PALETTE + [("none", "No frame")]
+
+
 def button_item():
     return group("Button", {
         "label": text("Label", max=60),
@@ -304,6 +309,8 @@ SECTION_TYPES: dict[str, SectionType] = {
                              help="One row suits two or three uploaded pictures of different shapes."),
             "joined": boolean("Join the section above",
                               help="No gap of its own: the screenshots sit right under the section before."),
+            "frame": select("Frame", FRAMES, "tint",
+                            help="The panel around each screenshot. The colors are the theme's, so they follow dark mode."),
             "items": items("Screenshots", group("Screenshot", {
                 "image": image("Image"),
                 "image_dark": image("Image in dark mode", help="Optional."),

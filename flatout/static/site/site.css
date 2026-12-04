@@ -2222,3 +2222,26 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   .hero--side { padding-bottom: 96px; }
   .hero--side .hero__side { min-height: calc(100svh - var(--nav-h) - 2 * var(--hero-pad) - 48px); }
 }
+
+/* ———————— Screenshot frames ———————— */
+/* The gallery's "frame" field. "tint" is the base rule above; the colored
+   frames are a wash of their color over the card color, with a border a
+   shade stronger, so they hold in dark mode too. */
+.gallery--frame-surface .gallery__frame { background: var(--surface); }
+.gallery--frame-accent { --frame-c: var(--accent); }
+.gallery--frame-purple { --frame-c: var(--c-purple); }
+.gallery--frame-blue { --frame-c: var(--c-blue); }
+.gallery--frame-green { --frame-c: var(--c-green); }
+.gallery--frame-yellow { --frame-c: var(--c-yellow); }
+.gallery--frame-teal { --frame-c: var(--c-teal); }
+.gallery--frame-pink { --frame-c: var(--c-pink); }
+.gallery:is(.gallery--frame-accent, .gallery--frame-purple, .gallery--frame-blue, .gallery--frame-green, .gallery--frame-yellow, .gallery--frame-teal, .gallery--frame-pink) .gallery__frame {
+  background: color-mix(in srgb, var(--frame-c) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--frame-c) 30%, var(--line));
+}
+.gallery:is(.gallery--frame-accent, .gallery--frame-purple, .gallery--frame-blue, .gallery--frame-green, .gallery--frame-yellow, .gallery--frame-teal, .gallery--frame-pink) .gallery__frame:hover {
+  border-color: color-mix(in srgb, var(--frame-c) 50%, var(--line));
+}
+/* No frame: the picture alone, still lifting on hover to say it opens. */
+.gallery--frame-none .gallery__frame,
+.gallery--frame-none .gallery__frame:hover { background: none; border-color: transparent; box-shadow: none; padding: 0; }
