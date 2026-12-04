@@ -2379,26 +2379,28 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   font-size: .8rem;
   line-height: 1.38;
   color: var(--ink-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
-/* Layout "beside": the name and description to the right of the icon. */
-.projects__grid--beside { grid-template-columns: repeat(var(--cols, 2), minmax(0, 250px)); }
-.projects__grid--beside .project {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  text-align: left;
+/* Layout "beside": the name and description to the right of the icon. Two
+   columns where there is room, one below that. Phones list every layout
+   this way, one to a row, since tiles side by side are too narrow there. */
+.projects__grid--beside { grid-template-columns: minmax(0, 340px); }
+@media (min-width: 860px) {
+  .projects__grid--beside { grid-template-columns: repeat(var(--cols, 2), minmax(0, 300px)); gap: 6px; }
 }
-.projects__grid--beside .project__icon { width: 42px; height: 42px; margin: 0; border-radius: 11px; flex: none; }
+@media (max-width: 600px) {
+  .projects__grid { grid-template-columns: minmax(0, 340px); }
+}
+.projects__grid--beside .project { flex-direction: row; align-items: flex-start; gap: 14px; padding: 14px; text-align: left; }
+.projects__grid--beside .project__icon { width: 44px; height: 44px; margin: 0; border-radius: 11px; flex: none; }
 .projects__grid--beside .project__icon--letter { font-size: 1.2rem; }
 .projects__grid--beside .project__text { padding-top: 1px; }
 .projects__grid--beside .project:hover .project__icon { transform: scale(1.05); }
-@media (max-width: 520px) {
-  .projects__grid--beside { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+  .projects__grid .project { flex-direction: row; align-items: flex-start; gap: 14px; padding: 12px; text-align: left; }
+  .projects__grid .project__icon { width: 44px; height: 44px; margin: 0; border-radius: 11px; flex: none; }
+  .projects__grid .project__icon--letter { font-size: 1.2rem; }
+  .projects__grid .project__text { padding-top: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .projects__sheet, .projects.is-open .projects__sheet, .projects__grid > li, .projects.is-open .projects__grid > li,

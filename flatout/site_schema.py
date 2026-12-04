@@ -214,7 +214,8 @@ PROJECTS = group("Other projects", {
                   help="The footer shows the button once a project has a name and a link."),
     "layout": select("Layout", PROJECT_LAYOUTS, "stacked",
                      help="Beside puts each name and description to the right of its icon, in up to two "
-                          "wider columns; above centers them under it, in up to three."),
+                          "columns; above centers them under it, in up to three. Phones list them one to a "
+                          "row with the words beside the icon either way."),
     "items": items("Projects", group("Project", {
         "icon": image("Icon", help="Square, at least 96 px. SVG or PNG. Without one, the name's first letter."),
         "name": text("Name", max=60),

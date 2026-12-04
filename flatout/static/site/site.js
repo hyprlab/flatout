@@ -443,15 +443,20 @@
       if (open) {
         box.style.setProperty("--tw", toggle.offsetWidth + "px");
         box.style.setProperty("--th", toggle.offsetHeight + "px");
-        // Never closer to the screen's edge than the button's side of the
-        // page is: the panel keeps the same margin on both sides.
+        // Within the footer's content box: it grows leftward when it fits
+        // there, else rightward when it fits that way, else toward the
+        // side with more room, and is never wider than that side.
         box.style.removeProperty("--pmax");
+        box.classList.remove("projects--start");
         var r = toggle.getBoundingClientRect();
-        var room = document.documentElement.clientWidth;
-        var start = r.right - panel.offsetWidth < 8 && r.left + panel.offsetWidth <= room - 8;
-        if (r.right - panel.offsetWidth < 8 && !start) start = r.left < room - r.right;
+        var frame = box.closest(".container") || document.documentElement;
+        var fr = frame.getBoundingClientRect(), cs = getComputedStyle(frame);
+        var left = r.right - (fr.left + parseFloat(cs.paddingLeft || 0));
+        var right = fr.right - parseFloat(cs.paddingRight || 0) - r.left;
+        var want = panel.offsetWidth;
+        var start = want > left && (want <= right || right > left);
         box.classList.toggle("projects--start", start);
-        box.style.setProperty("--pmax", Math.max(start ? room - 2 * r.left : 2 * r.right - room, r.width) + "px");
+        box.style.setProperty("--pmax", Math.max(start ? right : left, r.width) + "px");
       }
       box.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");

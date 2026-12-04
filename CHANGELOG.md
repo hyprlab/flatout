@@ -6,6 +6,12 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+- The footer's other projects show each description in full. Beside their
+  icons they get wider columns, and phones list them one to a row with the
+  words beside the icon. The panel also keeps to the footer's width when its
+  button is not at an edge of the page.
+
 ## [2.13.0] — 2026-12-04
 
 ### Added
