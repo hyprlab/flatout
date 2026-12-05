@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.13.4] — 2026-12-05
+
 ### Fixed
 - Thumbnails in the media picker show at full size in Safari and Firefox
   again; they had collapsed to a thin strip.
