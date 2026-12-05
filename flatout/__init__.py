@@ -495,6 +495,22 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site's footer got an empty list of other projects", name)
 
+    # End-of-life builds that move installs to a renamed app (2.13.5) are not
+    # a stray app. The column is the guard; live builds already published
+    # read theirs from the repository once.
+    if "rebase_to" not in columns("releases"):
+        db.session.execute(text("ALTER TABLE releases ADD COLUMN rebase_to VARCHAR(255) NOT NULL DEFAULT ''"))
+        db.session.commit()
+        app.logger.info("migrated: added releases.rebase_to")
+        from . import repo
+        from .models import Release
+        if repo.tools()["ostree"] and repo.repo_dir().exists():
+            for rel in Release.query.filter_by(status="live").filter(Release.commit.isnot(None)):
+                rel.rebase_to = repo.rebase_target(rel.commit)
+                if rel.rebase_to:
+                    app.logger.info("migrated: release %d moves installs to %s", rel.id, rel.rebase_to)
+            db.session.commit()
+
 
 def _start_worker(app: Flask) -> None:
     """Background thread for periodic work (worker.py).

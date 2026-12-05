@@ -15,10 +15,10 @@ from flatout.models import Release, SiteDocument, db, get_setting, utcnow
 
 @pytest.fixture()
 def live_release(app, admin):
-    def make(app_id, channel="stable", version="1.0.0"):
+    def make(app_id, channel="stable", version="1.0.0", rebase_to=""):
         with app.app_context():
             db.session.add(Release(app_id=app_id, arch="x86_64", channel=channel, version=version,
-                                   status="live", commit="a" * 64, published_at=utcnow()))
+                                   status="live", commit="a" * 64, published_at=utcnow(), rebase_to=rebase_to))
             db.session.commit()
     return make
 
@@ -53,6 +53,23 @@ def test_the_app_id_applies_at_once(client, csrf, live_release):
     assert repo["unmatched_app_ids"] == [] and repo["stable"]["version"] == "1.0.0"
     assert "show your live releases" not in client.get("/admin").data.decode()
     assert b"org.example.Other.flatpakref" in client.get("/").data
+
+
+def test_a_renamed_apps_end_of_life_build_is_not_a_stray_app(client, csrf, live_release):
+    # The old app ID stays live with an end-of-life build that moves its
+    # installs to the new one: that is where it belongs.
+    live_release("org.example.Old", version="1.2.3", rebase_to="org.example.New")
+    live_release("org.example.New", version="2.0.0")
+    settings(client, csrf, app_id="org.example.New")
+    repo = client.get("/api/v1/repo").get_json()
+    assert repo["unmatched_app_ids"] == [] and repo["stable"]["version"] == "2.0.0"
+    assert "show your live releases" not in client.get("/admin").data.decode()
+    old = [r for r in client.get("/api/v1/releases").get_json()["releases"] if r["app_id"] == "org.example.Old"]
+    assert old[0]["rebase_to"] == "org.example.New"
+
+    # One that moves installs somewhere else is still named.
+    live_release("org.example.Other", channel="beta", rebase_to="org.example.Elsewhere")
+    assert client.get("/api/v1/repo").get_json()["unmatched_app_ids"] == ["org.example.Other"]
 
 
 def test_no_warning_while_no_app_id_is_set(client, csrf, live_release):

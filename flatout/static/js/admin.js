@@ -591,6 +591,7 @@
         var facts = el("dl", { class: "addresses" });
         var pairs = it.kind === "release"
           ? [["App", r.app_id], ["Status", STATUS[r.status] || r.status], ["Commit", r.commit], ["Runtime", r.runtime],
+             ["Moves installs to", r.rebase_to],
              ["Bundle SHA-256", r.bundle.sha256], ["Published", when(r.published_at)]]
           : r.sparkle
           ? [["Type", FORMAT[r.format]], ["Status", STATUS[r.status] || r.status], ["Bundle ID", r.summary], ["Build (CFBundleVersion)", r.sparkle.build],

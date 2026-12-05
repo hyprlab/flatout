@@ -6,6 +6,12 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+- After an app is renamed, the end-of-life build that moves installs of the
+  old app ID to the new one no longer brings up the warning that the site
+  doesn't show those releases. Its details say which app ID it moves
+  installs to.
+
 ## [2.13.4] — 2026-12-05
 
 ### Fixed

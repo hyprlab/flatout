@@ -171,8 +171,12 @@ def public_info(doc: dict, base: str) -> dict:
     # Live builds of another app than the one the site names: the site and
     # its install files leave them out, which the admin has to say out loud.
     # Those only on the beta channel are fixed by the beta app ID instead.
-    stable_off = {r.app_id for r in stable_heads if app_id and r.app_id != app_id}
-    beta_off = {r.app_id for r in beta_heads if beta_id and r.app_id != beta_id}
+    # An end-of-life build that moves installs to the site's app (the app was
+    # renamed) is where it belongs.
+    stable_off = {r.app_id for r in stable_heads
+                  if app_id and r.app_id != app_id and r.rebase_to not in (app_id, beta_id)}
+    beta_off = {r.app_id for r in beta_heads
+                if beta_id and r.app_id != beta_id and r.rebase_to not in (app_id, beta_id)}
     return {
         "app_id": app_id,
         "beta_app_id": beta_id,

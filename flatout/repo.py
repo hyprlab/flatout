@@ -275,6 +275,20 @@ def _version(repo: Path, ref: str, app_id: str) -> str:
     return ""
 
 
+def rebase_target(commit: str, path: Path | None = None) -> str:
+    """The app ID an end-of-life commit moves installs to (its
+    ostree.endoflife-rebase, set when an app is renamed), or ''."""
+    try:
+        out = run(["ostree", "show", f"--repo={path or repo_dir()}",
+                   "--print-metadata-key=ostree.endoflife-rebase", commit], stdout_only=True)
+    except RepoError:
+        return ""
+    # Flatpak stores a ref (app/org.example.New/x86_64/stable).
+    value = out.strip().strip("'\"")
+    parts = value.split("/")
+    return parts[1] if len(parts) > 1 else value
+
+
 def import_bundle(bundle: Path, channel: str, log: list) -> dict:
     """Unpack a bundle and sign it into the repository as ``channel``.
     Returns what the bundle turned out to be."""

@@ -189,6 +189,8 @@ def _summary(lines: list) -> None:
 def _go_live(rel: Release) -> None:
     """Make a release the live build of its channel and architecture; the one
     it replaces stays in history as superseded."""
+    # Before any status changes: the ostree call commits what's pending.
+    rel.rebase_to = repo.rebase_target(rel.commit) if rel.commit else ""
     for old in Release.query.filter_by(app_id=rel.app_id, arch=rel.arch, channel=rel.channel, status="live"):
         if old.id != rel.id:
             old.status = "superseded"
@@ -363,7 +365,10 @@ def handle_import(job: Job, payload: dict, lines: list) -> None:
     rel.bundle_file = final
     lines.append(f"Imported {info['source_ref']} as app/{info['app_id']}/{info['arch']}/{rel.channel}, "
                  f"version {rel.version}, commit {info['commit'][:12]}.")
-    if expected and expected != info["app_id"]:
+    rebase_to = repo.rebase_target(info["commit"])
+    if rebase_to:
+        lines.append(f"This build is end of life: installs of {info['app_id']} move to {rebase_to} when they update.")
+    elif expected and expected != info["app_id"]:
         lines.append(f"Note: the site's app ID is {expected} but this bundle is {info['app_id']}, so the site "
                      "and its install files won't show it until the two match (Repository > App).")
     _go_live(rel)

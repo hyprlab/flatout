@@ -196,6 +196,9 @@ class Release(db.Model):
     created_by = db.Column(db.String(120))
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     published_at = db.Column(db.DateTime)
+    # An end-of-life build that moves installs to another app ID (a renamed
+    # app): that app ID, from the commit's ostree.endoflife-rebase.
+    rebase_to = db.Column(db.String(255), default="", nullable=False)
 
 
 class Package(db.Model):

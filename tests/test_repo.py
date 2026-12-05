@@ -26,8 +26,9 @@ def sh(*args, cwd=None, env=None):
     return subprocess.run(args, cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
 
 
-def build_bundle(tmp, version):
-    """A minimal app bundle, built the way flatpak-builder would end."""
+def build_bundle(tmp, version, rebase_to=""):
+    """A minimal app bundle, built the way flatpak-builder would end; with
+    ``rebase_to``, the end-of-life build of a renamed app."""
     work = tmp / f"build-{version}"
     app = work / "app"
     (app / "files" / "bin").mkdir(parents=True)
@@ -44,7 +45,8 @@ def build_bundle(tmp, version):
         f'<summary>Says hello</summary><releases><release version="{version}" date="2026-10-01"/></releases></component>')
     repo = work / "repo"
     sh("ostree", "init", "--mode=archive-z2", f"--repo={repo}")
-    sh("flatpak", "build-export", str(repo), str(app), "stable")
+    sh("flatpak", "build-export", *([f"--end-of-life-rebase={rebase_to}"] if rebase_to else []),
+       str(repo), str(app), "stable")
     bundle = work / "hello.flatpak"
     sh("flatpak", "build-bundle", "--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo",
        str(repo), str(bundle), APP, "stable")
@@ -147,6 +149,24 @@ def test_the_whole_life_of_a_release(app, client, csrf, admin, run_jobs, tmp_pat
     run_jobs()
     assert client.get("/api/v1/repo").get_json()["beta"] is None
     assert 'id="beta"' not in client.get("/").data.decode()
+
+
+def test_a_renamed_apps_end_of_life_build(app, client, csrf, admin, run_jobs, tmp_path):
+    h = {"X-CSRF": csrf}
+    client.post("/api/v1/repo/key", json={"action": "generate", "name": "Test"}, headers=h)
+    run_jobs()
+    client.patch("/api/v1/repo/settings", json={"app_id": "org.example.Hi"}, headers=h)
+    rid = upload(client, csrf, build_bundle(tmp_path, "1.0.1", rebase_to="org.example.Hi"), "stable")
+    run_jobs()
+    rel = release(client, rid)
+    assert rel["status"] == "live" and rel["rebase_to"] == "org.example.Hi", rel
+    assert "move to org.example.Hi" in rel["job"]["log"]
+    assert client.get("/api/v1/repo").get_json()["unmatched_app_ids"] == []
+    # A promoted copy keeps it.
+    client.post("/api/v1/releases/promote", json={"from": "stable", "to": "beta"}, headers=h)
+    run_jobs()
+    beta = client.get("/api/v1/releases?channel=beta").get_json()["releases"][0]
+    assert beta["status"] == "live" and beta["rebase_to"] == "org.example.Hi"
 
 
 def test_a_release_from_a_private_url_is_refused(app, client, csrf, admin, run_jobs):

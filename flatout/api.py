@@ -554,6 +554,7 @@ def _release_json(r, with_log: bool = False, job=_LOOK_UP) -> dict:
         "id": r.id, "app_id": r.app_id, "arch": r.arch, "channel": r.channel,
         "version": r.version, "notes": r.notes, "status": r.status, "commit": r.commit,
         "runtime": r.runtime, "origin": r.origin, "from_release": r.origin_release_id,
+        "rebase_to": r.rebase_to or None,
         "bundle": {"available": bool(r.bundle_file), "size": r.bundle_size, "sha256": r.bundle_sha256},
         "error": r.error or None, "created_by": r.created_by,
         "created_at": r.created_at.isoformat() + "Z",
