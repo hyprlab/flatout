@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.13.5] — 2026-12-05
+
 ### Fixed
 - After an app is renamed, the end-of-life build that moves installs of the
   old app ID to the new one no longer brings up the warning that the site
