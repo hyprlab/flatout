@@ -363,8 +363,10 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   box-shadow: var(--hero-btn-shadow-hover, var(--shadow-md));
 }
 /* The rename pill wears the announcement pill's wash. */
-.hero__rename { background: color-mix(in srgb, var(--hero-pill, var(--hero-ink)) var(--hero-pill-alpha, 16%), transparent) !important; color: var(--hero-ink) !important; }
-.hero__rename a { color: var(--hero-ink) !important; }
+.hero__rename { background: color-mix(in srgb, var(--hero-pill, var(--hero-ink)) var(--hero-pill-alpha, 16%), transparent) !important; color: var(--hero-pill-ink, var(--hero-ink)) !important;
+  box-shadow: inset 0 0 0 var(--hero-pill-line-width, 1px)
+    color-mix(in srgb, var(--hero-pill-line, var(--hero-ink)) var(--hero-pill-line-alpha, 0%), transparent); }
+.hero__rename a { color: var(--hero-pill-ink, var(--hero-ink)) !important; }
 .hero__badges {
   display: flex;
   gap: 22px;
@@ -1370,9 +1372,12 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   font-size: .9rem;
   text-align: center;
   background: color-mix(in srgb, var(--hero-pill, var(--hero-ink)) var(--hero-pill-alpha, 16%), transparent);
-  color: var(--hero-ink);
+  color: var(--hero-pill-ink, var(--hero-ink));
+  /* The border is drawn inside the edge, so it never changes the pill's size. */
+  box-shadow: inset 0 0 0 var(--hero-pill-line-width, 1px)
+    color-mix(in srgb, var(--hero-pill-line, var(--hero-ink)) var(--hero-pill-line-alpha, 0%), transparent);
 }
-.hero__pill a { color: var(--hero-ink); font-weight: 600; text-decoration: underline; }
+.hero__pill a { color: var(--hero-pill-ink, var(--hero-ink)); font-weight: 600; text-decoration: underline; }
 .hero__badges .dot { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-ink) 20%, transparent); }
 .hero--shot { padding-bottom: 0; }
 .hero--shot .shot { padding-bottom: 56px; }

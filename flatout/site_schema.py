@@ -544,6 +544,33 @@ SECTION_COMMON = {
 
 # ———————————————————————————— The theme ————————————————————————————
 
+# A custom shadow's measures, at rest and under the pointer: the field
+# suffix, its label and the range it takes (lengths in px).
+SHADOW_PARTS = [("x", "X offset (px)", -40, 40), ("y", "Y offset (px)", -40, 40),
+                ("blur", "blur (px)", 0, 100), ("spread", "spread (px)", -40, 40)]
+
+
+def shadow_fields(key: str, label: str, d: dict) -> dict:
+    """A custom shadow for ``key``: offsets, blur, spread, color and opacity,
+    then the same under the pointer, each label naming what it sets."""
+    out = {}
+    for state, words in (("", "shadow"), ("_hover", "hover shadow")):
+        for part, what, lo, hi in SHADOW_PARTS:
+            name = f"{key}{state}_{part}"
+            out[name] = integer(f"{label} {words} {what}", d[name], lo, hi)
+        out[f"{key}{state}_color"] = color(f"{label} {words} color", d[f"{key}{state}_color"])
+        out[f"{key}{state}_opacity"] = integer(f"{label} {words} opacity (%)", d[f"{key}{state}_opacity"], 0, 100)
+    return out
+
+
+def shadow_defaults(key: str, ink: str, rest: int, hover: int) -> dict:
+    """A custom shadow's starting measures: soft below the button, and
+    larger and deeper under the pointer."""
+    return {f"{key}_x": 0, f"{key}_y": 3, f"{key}_blur": 10, f"{key}_spread": 0, f"{key}_color": ink,
+            f"{key}_opacity": rest, f"{key}_hover_x": 0, f"{key}_hover_y": 10, f"{key}_hover_blur": 30,
+            f"{key}_hover_spread": 0, f"{key}_hover_color": ink, f"{key}_hover_opacity": hover}
+
+
 def mode_colors(d: dict, label: str) -> F:
     return group(label, {
         "accent": color("Accent: links, focus, highlights", d["accent"]),
@@ -569,12 +596,13 @@ def mode_colors(d: dict, label: str) -> F:
         "code": color("Command boxes", d["code"]),
         "code_text": color("Text in command boxes", d["code_text"]),
         "secondary": color("Secondary button background", d["secondary"]),
-        "secondary_opacity": integer("Their background opacity (%)", d["secondary_opacity"], 0, 100,
-                                     help="0 shows what is behind them, 100 is the solid color."),
-        "secondary_text": color("Text on secondary buttons", d["secondary_text"]),
-        "secondary_border": color("Their border", d["secondary_border"]),
-        "secondary_border_opacity": integer("Their border opacity (%)", d["secondary_border_opacity"], 0, 100),
-        "secondary_shadow": select("Their shadow", SHADOWS, d["secondary_shadow"]),
+        "secondary_opacity": integer("Secondary button background opacity (%)", d["secondary_opacity"], 0, 100,
+                                     help="0 shows what is behind the button, 100 is the solid color."),
+        "secondary_text": color("Secondary button text", d["secondary_text"]),
+        "secondary_border": color("Secondary button border", d["secondary_border"]),
+        "secondary_border_opacity": integer("Secondary button border opacity (%)", d["secondary_border_opacity"], 0, 100),
+        "secondary_shadow": select("Secondary button shadow", SHADOWS, d["secondary_shadow"]),
+        **shadow_fields("secondary_shadow", "Secondary button", d),
         # The hero's buttons follow the hero unless the owner gives them
         # colors of their own; the pill always has its own.
         "hero_buttons_own": boolean("Give the hero's buttons their own colors", d["hero_buttons_own"],
@@ -582,27 +610,35 @@ def mode_colors(d: dict, label: str) -> F:
                                          "buttons are a wash of the hero's text color. Turned on, they start "
                                          "from that look. The header's download button follows them while the "
                                          "header sits on the hero."),
-        "hero_primary": color("Download button on the hero", d["hero_primary"]),
-        "hero_primary_text": color("Text on it", d["hero_primary_text"]),
-        "hero_button": color("Secondary button background on the hero", d["hero_button"]),
-        "hero_button_opacity": integer("Their background opacity (%)", d["hero_button_opacity"], 0, 100,
-                                       help="0 shows the hero through them, 100 is the solid color."),
-        "hero_button_text": color("Text on them", d["hero_button_text"]),
-        "hero_button_border": color("Their border", d["hero_button_border"]),
-        "hero_button_border_opacity": integer("Their border opacity (%)", d["hero_button_border_opacity"], 0, 100),
-        "hero_button_shadow": select("Their shadow", SHADOWS, d["hero_button_shadow"]),
-        "hero_pill": color("Announcement pill on the hero", d["hero_pill"]),
-        "hero_pill_opacity": integer("Its opacity (%)", d["hero_pill_opacity"], 0, 100),
+        "hero_primary": color("Hero download button", d["hero_primary"]),
+        "hero_primary_text": color("Hero download button text", d["hero_primary_text"]),
+        "hero_button": color("Hero secondary button background", d["hero_button"]),
+        "hero_button_opacity": integer("Hero secondary button background opacity (%)", d["hero_button_opacity"], 0, 100,
+                                       help="0 shows the hero through the button, 100 is the solid color."),
+        "hero_button_text": color("Hero secondary button text", d["hero_button_text"]),
+        "hero_button_border": color("Hero secondary button border", d["hero_button_border"]),
+        "hero_button_border_opacity": integer("Hero secondary button border opacity (%)", d["hero_button_border_opacity"], 0, 100),
+        "hero_button_shadow": select("Hero secondary button shadow", SHADOWS, d["hero_button_shadow"]),
+        **shadow_fields("hero_button_shadow", "Hero secondary button", d),
+        "hero_pill": color("Hero announcement pill", d["hero_pill"]),
+        "hero_pill_text": color("Hero announcement pill text", d["hero_pill_text"]),
+        "hero_pill_border": color("Hero announcement pill border", d["hero_pill_border"]),
+        "hero_pill_border_opacity": integer("Hero announcement pill border opacity (%)",
+                                            d["hero_pill_border_opacity"], 0, 100,
+                                            help="0 hides the border, 100 is the solid color."),
+        "hero_pill_border_width": integer("Hero announcement pill border width (px)", d["hero_pill_border_width"], 0, 8),
+        "hero_pill_opacity": integer("Hero announcement pill opacity (%)", d["hero_pill_opacity"], 0, 100),
     })
 
 
-SHADOWS = [("none", "None"), ("soft", "Soft"), ("strong", "Strong")]
+SHADOWS = [("none", "None"), ("soft", "Soft"), ("strong", "Strong"), ("custom", "Custom")]
 # What buttons and the pill showed before they had settings (2.14.0):
 # secondary buttons in the surface color with the borders' color; on the
 # hero, the hero's text color washed over the hero.
 BUTTON_LOOK = {"secondary_opacity": 100, "secondary_border_opacity": 100, "secondary_shadow": "soft",
                "hero_buttons_own": False, "hero_button_opacity": 12, "hero_button_border_opacity": 42,
-               "hero_button_shadow": "soft", "hero_pill_opacity": 16}
+               "hero_button_shadow": "soft", "hero_pill_opacity": 16,
+               "hero_pill_border_opacity": 0, "hero_pill_border_width": 1}
 
 
 LIGHT = {
@@ -613,7 +649,9 @@ LIGHT = {
     "border": "#e2e9fb", "card_hover": "#b0c7fc", "code": "#241a34", "code_text": "#f4eefc",
     "secondary": "#ffffff", "secondary_text": "#241a34", "secondary_border": "#e2e9fb",
     "hero_primary": "#fec11e", "hero_primary_text": "#3a2b00", "hero_button": "#ffffff", "hero_button_text": "#ffffff",
-    "hero_button_border": "#ffffff", "hero_pill": "#ffffff", **BUTTON_LOOK,
+    "hero_button_border": "#ffffff", "hero_pill": "#ffffff", "hero_pill_text": "#ffffff",
+    "hero_pill_border": "#ffffff", **BUTTON_LOOK,
+    **shadow_defaults("secondary_shadow", "#241a34", 8, 12), **shadow_defaults("hero_button_shadow", "#241a34", 8, 12),
 }
 DARK = {
     "accent": "#7d97ff", "accent_text": "#0d0b1f", "button": "#fec11e", "button_text": "#3a2b00",
@@ -623,7 +661,9 @@ DARK = {
     "border": "#2b2660", "card_hover": "#3d3f83", "code": "#07061a", "code_text": "#e8e2ff",
     "secondary": "#171440", "secondary_text": "#ece8ff", "secondary_border": "#2b2660",
     "hero_primary": "#fec11e", "hero_primary_text": "#3a2b00", "hero_button": "#ffffff", "hero_button_text": "#ffffff",
-    "hero_button_border": "#ffffff", "hero_pill": "#ffffff", **BUTTON_LOOK,
+    "hero_button_border": "#ffffff", "hero_pill": "#ffffff", "hero_pill_text": "#ffffff",
+    "hero_pill_border": "#ffffff", **BUTTON_LOOK,
+    **shadow_defaults("secondary_shadow", "#000000", 30, 45), **shadow_defaults("hero_button_shadow", "#000000", 30, 45),
 }
 
 def chosen_color(accent: str, surface: str) -> str:
@@ -729,8 +769,27 @@ def add_button_controls(doc: dict) -> bool:
         ink = own("hero_text")
         colors.update(secondary=own("surface"), secondary_text=own("text"), secondary_border=own("border"),
                       hero_primary=own("button"), hero_primary_text=own("button_text"),
-                      hero_button=ink, hero_button_text=ink, hero_button_border=ink, hero_pill=ink, **BUTTON_LOOK)
+                      hero_button=ink, hero_button_text=ink, hero_button_border=ink, hero_pill=ink,
+                      hero_pill_text=ink, hero_pill_border=ink, **BUTTON_LOOK)
         changed = True
+    return changed
+
+
+def add_pill_colors(doc: dict) -> bool:
+    """Give a document from before the hero's announcement pill had a text
+    and a border color (2.15.0) the hero text color it showed, in each
+    mode; the border starts hidden. False when it has them already."""
+    changed = False
+    for mode, base in (("light", LIGHT), ("dark", DARK)):
+        colors = doc.get("theme", {}).get(mode)
+        if not isinstance(colors, dict):
+            continue
+        ink = colors.get("hero_text")
+        ink = ink if isinstance(ink, str) and HEX_RE.match(ink) else base["hero_text"]
+        for key in ("hero_pill_text", "hero_pill_border"):
+            if key not in colors:
+                colors[key] = ink
+                changed = True
     return changed
 
 

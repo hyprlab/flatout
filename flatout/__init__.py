@@ -469,6 +469,20 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site's buttons and hero pill took settings of their own", name)
 
+    # The hero's announcement pill has a text and a border color of its own
+    # (2.15.0). A site made before gets the hero text color it showed; a
+    # document that has them is left alone, so this runs once.
+    from .site_schema import add_pill_colors
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_pill_colors(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's announcement pill took text and border colors of its own", name)
+
     # Sites can have documentation (2.8.0). A site made before gets the
     # empty, unpublished docs part; a document that has one is left alone.
     from .site_schema import add_docs

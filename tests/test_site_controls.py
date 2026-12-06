@@ -543,3 +543,55 @@ def test_buttons_and_the_hero_pill_have_settings(app, client, csrf, admin):
     doc = site_schema.default_document()
     doc["theme"]["dark"].pop("secondary")
     assert site_schema.add_button_controls(doc) and not site_schema.add_button_controls(doc)
+
+
+def test_a_button_shadow_can_be_set_measure_by_measure(app, client, csrf, admin):
+    resp = client.patch("/api/v1/site", json={"theme": {"light": {
+        "secondary_shadow": "custom", "secondary_shadow_x": -2, "secondary_shadow_y": 4,
+        "secondary_shadow_blur": 12, "secondary_shadow_spread": 1, "secondary_shadow_color": "#102030",
+        "secondary_shadow_opacity": 25, "secondary_shadow_hover_y": 14, "secondary_shadow_hover_opacity": 40,
+        "hero_buttons_own": True, "hero_button_shadow": "custom", "hero_button_shadow_blur": 0}}}, headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    light = client.get("/admin/preview").data.decode().split(':root[data-theme="dark"]', 1)[0]
+    assert "--secondary-shadow: -2px 4px 12px 1px color-mix(in srgb, #102030 25%, transparent);" in light
+    assert "--secondary-shadow-hover: 0px 14px 30px 0px color-mix(in srgb, #241a34 40%, transparent);" in light
+    assert "--hero-btn-shadow: 0px 3px 0px 0px color-mix(in srgb, #241a34 8%, transparent);" in light
+    # A measure out of range is refused, with its path.
+    resp = client.patch("/api/v1/site", json={"theme": {"light": {"secondary_shadow_blur": 500}}}, headers=h(csrf))
+    assert resp.status_code == 422
+    assert any(e["path"].endswith("secondary_shadow_blur") for e in resp.get_json()["errors"])
+
+
+def test_the_announcement_pill_has_text_and_border_colors(app, client, csrf, admin):
+    import json as _json
+    from flatout import _migrate
+    from flatout.models import SiteDocument, db
+    theme = client.get("/api/v1/site").get_json()["document"]["theme"]
+    assert all(theme[m]["hero_pill_text"] == theme[m]["hero_text"] for m in ("light", "dark"))
+    assert all(theme[m]["hero_pill_border_opacity"] == 0 for m in ("light", "dark"))
+    resp = client.patch("/api/v1/site", json={"theme": {"light": {
+        "hero_pill_text": "#123456", "hero_pill_border": "#abcdef", "hero_pill_border_opacity": 60,
+        "hero_pill_border_width": 2}}}, headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    page = client.get("/admin/preview").data.decode()
+    for part in ("--hero-pill-ink: #123456;", "--hero-pill-line: #abcdef;", "--hero-pill-line-alpha: 60%;",
+                 "--hero-pill-line-width: 2px;"):
+        assert part in page, part
+    # A site that took 2.14.0's button settings keeps its pill text: the hero's.
+    with app.app_context():
+        for row in SiteDocument.query.all():
+            doc = _json.loads(row.data)
+            for mode in ("light", "dark"):
+                doc["theme"][mode].pop("hero_pill_text")
+                doc["theme"][mode].pop("hero_pill_border")
+            doc["theme"]["light"]["hero_text"] = "#241a34"
+            row.data = _json.dumps(doc)
+        db.session.commit()
+        _migrate(app)
+        _migrate(app)
+        for row in SiteDocument.query.all():
+            light = _json.loads(row.data)["theme"]["light"]
+            assert (light["hero_pill_text"], light["hero_pill_border"]) == ("#241a34", "#241a34")
+    doc = site_schema.default_document()
+    doc["theme"]["dark"].pop("hero_pill_text")
+    assert site_schema.add_pill_colors(doc) and not site_schema.add_pill_colors(doc)

@@ -137,6 +137,8 @@ def restore_revision(revision_id: int, who: str) -> dict | None:
     site_schema.add_card_hover_color(doc)
     # And one from before buttons and the hero's pill had settings.
     site_schema.add_button_controls(doc)
+    # And one from before the hero's pill had text and border colors: the hero's.
+    site_schema.add_pill_colors(doc)
     # Validated on the way in: the revision may name files deleted since.
     return save_draft(doc, who)
 
@@ -407,7 +409,7 @@ COLOR_VARS = {
     "surface": "--surface", "text": "--ink", "text_muted": "--ink-soft", "border": "--line", "card_hover": "--card-hover-line",
     "code": "--code-bg", "code_text": "--code-fg",
     "secondary": "--secondary", "secondary_text": "--secondary-ink", "secondary_border": "--secondary-line",
-    "hero_pill": "--hero-pill",
+    "hero_pill": "--hero-pill", "hero_pill_text": "--hero-pill-ink", "hero_pill_border": "--hero-pill-line",
 }
 # A shadow setting, at rest and under the pointer.
 SHADOW_VARS = {"none": ("none", "none"), "soft": ("var(--shadow-sm)", "var(--shadow-md)"),
@@ -423,12 +425,28 @@ def _button_vars(mode: dict) -> str:
         return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 100 else default
 
     def shadow(key: str) -> tuple[str, str]:
-        return SHADOW_VARS.get(mode.get(key), SHADOW_VARS["soft"])
+        if mode.get(key) != "custom":
+            return SHADOW_VARS.get(mode.get(key), SHADOW_VARS["soft"])
+        base = site_schema.LIGHT
+
+        def one(state: str) -> str:
+            k = f"{key}{state}_"
+            n = {}
+            for p, _, lo, hi in site_schema.SHADOW_PARTS:
+                v = mode.get(k + p)
+                n[p] = v if isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi else base[k + p]
+            ink = mode.get(k + "color")
+            ink = ink if isinstance(ink, str) and site_schema.HEX_RE.match(ink) else base[k + "color"]
+            return (f"{n['x']}px {n['y']}px {n['blur']}px {n['spread']}px "
+                    f"color-mix(in srgb, {ink} {pct(k + 'opacity', base[k + 'opacity'])}%, transparent)")
+        return one(""), one("_hover")
 
     rest, hover = shadow("secondary_shadow")
     out = [f"--secondary-alpha: {pct('secondary_opacity', 100)}%; --secondary-line-alpha: "
            f"{pct('secondary_border_opacity', 100)}%; --secondary-shadow: {rest}; --secondary-shadow-hover: {hover};",
-           f"--hero-pill-alpha: {pct('hero_pill_opacity', 16)}%;"]
+           f"--hero-pill-alpha: {pct('hero_pill_opacity', 16)}%; "
+           f"--hero-pill-line-alpha: {pct('hero_pill_border_opacity', 0)}%; "
+           f"--hero-pill-line-width: {min(pct('hero_pill_border_width', 1), 8)}px;"]
     if mode.get("hero_buttons_own") is True:
         bg, line = pct("hero_button_opacity", 12), pct("hero_button_border_opacity", 42)
         rest, hover = shadow("hero_button_shadow")

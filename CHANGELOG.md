@@ -6,6 +6,19 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Button shadows under Design can be set to Custom, with the offsets, blur,
+  spread, color and opacity of the shadow and of the shadow under the
+  pointer, for secondary buttons and the hero's secondary buttons.
+- The hero's announcement pill has its own text color and a border, with
+  its color, opacity and width, under Design.
+
+### Changed
+- The button and announcement pill settings under Design name what each one
+  sets, such as "Hero secondary button border", in place of "Their border".
+- Under Design, the hero's button and announcement settings sit right after
+  the hero's colors, and secondary buttons after the other button colors.
+
 ## [2.14.0] — 2026-12-06
 
 ### Added
