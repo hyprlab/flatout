@@ -44,8 +44,10 @@ Set on `:root` and per theme on `html[data-theme="light"|"dark"]`.
 | `--shadow-1`, `--shadow-2` | Resting and raised |
 | `--sidebar-w`, `--topbar-h` | Shell dimensions |
 
-To rebrand, change the three accent tokens in both themes (the dark theme uses
-a slightly different accent for contrast) and replace the icon: `static/img/icon.png`
+The light theme's accent is slate (`#4D5273`, white text on it), which reads
+on white where yellow doesn't; the dark theme's is yellow (`#F7DF1E`, near-black
+text on it). To rebrand, change the three accent tokens and `--wash` in both
+themes and replace the icon: `static/img/icon.png`
 (256px), `apple-touch-icon.png` (180px) and `favicon.ico` (16, 32 and 48px), all
 cut from one square picture.
 

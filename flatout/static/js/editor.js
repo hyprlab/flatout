@@ -679,7 +679,11 @@
   // click does what it does for a visitor (a link opens in a new tab). The
   // part the pointer is over is outlined. On the Design page, a click opens
   // the color that paints the part instead (DESIGN_PICKS).
-  var PICK_STYLE = "[data-ed-hover]{outline:2px solid #FFC400 !important;outline-offset:3px;cursor:pointer}";
+  // The outline is the admin's accent, read when the preview loads.
+  function pickStyle() {
+    var accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#4D5273";
+    return "[data-ed-hover]{outline:2px solid " + accent + " !important;outline-offset:3px;cursor:pointer}";
+  }
   // Inside these, a click does what it does on the site and picks nothing.
   var PICK_IGNORE = "[data-install-close], .lightbox, .docs-search, [data-docs-menu], [data-docs-search]";
   function bindPicking(doc) {
@@ -692,7 +696,7 @@
     var design = E.scope === "theme";
     var resolve = design ? resolveDesignPick : resolvePick;
     var open = design ? openDesignPick : openPicked;
-    doc.head.appendChild(el("style", { "data-ed": "", text: PICK_STYLE }));
+    doc.head.appendChild(el("style", { "data-ed": "", text: pickStyle() }));
     var hovered = null;
     function mark(node) {
       if (hovered === node) return;

@@ -5,9 +5,11 @@
    Inter everywhere; the accent is spent only on
    new-item markers and active states.
 
-   Rebranding: change --accent / --accent-ink (both
-   themes) and the icon in static/img (see templates/partials/mark.html).
-   Nothing else hardcodes a brand color.
+   Rebranding: change --accent / --accent-ink / --accent-glow /
+   --wash (each theme) and the icon in static/img (see
+   templates/partials/mark.html). Nothing else hardcodes a brand color.
+   Light uses a slate accent, which reads on white where yellow
+   doesn't; dark keeps the yellow.
    ———————————————————————————————————————————— */
 
 @font-face {
@@ -26,9 +28,10 @@
 }
 
 :root {
-  --accent: #FFD60A;
-  --accent-ink: #171300;        /* text on the accent */
-  --accent-glow: rgb(255 214 10 / .35);
+  /* Light's accent; dark sets its own. */
+  --accent: #4D5273;
+  --accent-ink: #FFFFFF;        /* text on the accent */
+  --accent-glow: rgb(77 82 115 / .35);
   --danger: #AC362E;
   --font: "Inter", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -54,7 +57,7 @@ html[data-theme="light"] {
   --faint: #616161;
   --line: #E4E4E4;
   --line-strong: #D3D3D3;
-  --wash: rgb(255 214 10 / .17);
+  --wash: rgb(77 82 115 / .14);
   /* The fill under a hovered or chosen control: neutral, as every surface
      is. The accent border, bar or ring beside it marks the chosen one. */
   --tint: rgb(0 0 0 / .055);
@@ -69,6 +72,8 @@ html[data-theme="light"] {
 html[data-theme="dark"] {
   color-scheme: dark;
   --accent: #F7DF1E;
+  --accent-ink: #171300;        /* text on the accent */
+  --accent-glow: rgb(247 223 30 / .35);
   /* Charcoal rather than black: lifted enough to read comfortably, with
      every text color still at 5:1 or better on each surface. */
   --bg: #202020;

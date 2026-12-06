@@ -6,6 +6,11 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- In light mode the admin's accent is slate instead of yellow, for the
+  Publish button, switches, focus rings, the chosen sidebar row and the
+  outline in the editor's preview, so they read clearly on white.
+
 ### Added
 - On the Design page, a click on part of the preview opens the color that
   paints it, such as the hero's background, the announcement pill or a
