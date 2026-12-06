@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.16.0] — 2026-12-06
+
 ### Changed
 - In light mode the admin's accent is slate instead of yellow, for the
   Publish button, switches, focus rings, the chosen sidebar row and the
