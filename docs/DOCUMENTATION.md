@@ -115,8 +115,10 @@ Every change saves to a draft at once, and the preview beside the form shows
 the draft as visitors will see it, at desktop, tablet or phone width and in
 either color mode. Text shows in the preview as it is typed, and the preview
 stays where it is. A click on any part of the preview opens that part in the
-editor at the field that holds it; with Ctrl or Cmd held, a click acts as it
-would for a visitor, so a link opens in a new tab. **Publish** makes it live. **History** lists every
+editor at the field that holds it; on the Design page, it opens the color
+that paints that part, in the mode the preview shows, such as the hero's
+text color for its title or the card color for a card. With Ctrl or Cmd
+held, a click acts as it would for a visitor, so a link opens in a new tab. **Publish** makes it live. **History** lists every
 published version; restoring one puts it in the draft for review.
 
 Every text box of more than one line takes Markdown and basic HTML tags,

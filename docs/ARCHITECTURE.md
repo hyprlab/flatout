@@ -101,7 +101,8 @@ what `site.js` did to the page (reveals, code coloring, an open dialog) stays
 wherever the render didn't change; a part that did change comes in new and
 `FlatoutSite.enhance` sets it up. A click in the preview is matched back to
 the field whose text it shows, by comparing the clicked element's text with
-the draft's.
+the draft's. On the Design page it is matched by the site's classes instead
+(`DESIGN_PICKS` in `editor.js`), to the color that paints the part.
 
 **Repository work runs in its own thread.** Importing a bundle and writing
 static deltas take seconds to minutes, and an OSTree repository takes one

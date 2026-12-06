@@ -677,7 +677,8 @@
   // whose text was clicked, unfolded and focused. A link, an install button
   // or a screenshot doesn't act on that click; with Ctrl or Cmd held, the
   // click does what it does for a visitor (a link opens in a new tab). The
-  // part the pointer is over is outlined.
+  // part the pointer is over is outlined. On the Design page, a click opens
+  // the color that paints the part instead (DESIGN_PICKS).
   var PICK_STYLE = "[data-ed-hover]{outline:2px solid #FFC400 !important;outline-offset:3px;cursor:pointer}";
   // Inside these, a click does what it does on the site and picks nothing.
   var PICK_IGNORE = "[data-install-close], .lightbox, .docs-search, [data-docs-menu], [data-docs-search]";
@@ -688,8 +689,9 @@
       e.preventDefault();
       window.open(a.href, "_blank", "noopener");
     };
-    // The Design page's preview is for looking at: links open in a new tab.
-    if (E.scope === "theme") { doc.addEventListener("click", linksOut); return; }
+    var design = E.scope === "theme";
+    var resolve = design ? resolveDesignPick : resolvePick;
+    var open = design ? openDesignPick : openPicked;
     doc.head.appendChild(el("style", { "data-ed": "", text: PICK_STYLE }));
     var hovered = null;
     function mark(node) {
@@ -699,7 +701,7 @@
       if (node) node.setAttribute("data-ed-hover", "");
     }
     doc.addEventListener("mouseover", function (e) {
-      var hit = e.ctrlKey || e.metaKey || !e.target.closest || e.target.closest(PICK_IGNORE) ? null : resolvePick(e.target);
+      var hit = e.ctrlKey || e.metaKey || !e.target.closest || e.target.closest(PICK_IGNORE) ? null : resolve(e.target);
       mark(hit && hit.el);
     });
     doc.documentElement.addEventListener("mouseleave", function () { mark(null); });
@@ -713,9 +715,72 @@
         e.preventDefault();
         e.stopPropagation();
       }
-      var hit = resolvePick(e.target);
-      if (hit) openPicked(hit);
+      var hit = resolve(e.target);
+      if (hit) open(hit);
     }, true);
+  }
+
+  // On the Design page, a click in the preview opens the color that paints
+  // what was clicked: the innermost part below that has a rule. A rule is
+  // [selector, color for its background, color for text in it]; a color is
+  // a key of the mode's colors, or a function of them and the element. A
+  // click on text takes the text color, on anything else the background;
+  // a rule without that one lets the click go on to the part around it.
+  function heroOwn(own, otherwise) {
+    return function (m) { return m.hero_buttons_own === true ? own : otherwise; };
+  }
+  var DESIGN_PICKS = [
+    [".hero__pill, .hero__rename", "hero_pill", "hero_pill"],
+    [".hero .btn--ghost", heroOwn("hero_button", "hero_buttons_own"), heroOwn("hero_button", "hero_buttons_own")],
+    [".hero .btn--primary, .nav--hero .btn--primary", heroOwn("hero_primary", "button"), heroOwn("hero_primary", "button")],
+    [".btn--ghost", "secondary", "secondary"],
+    [".btn--primary", "button", "button"],
+    [".checklist__mark, .stat-card__big", "highlight", "highlight"],
+    [".code-copy, .code-panel, .prose pre, .prose code, .install-steps code, .install-note code, .how__after code, " +
+      ".how__lead code, .term code", "code", "code_text"],
+    [".method__face", function (m, node) {
+      var input = node.previousElementSibling;
+      return input && input.checked ? "chosen" : "surface";
+    }, "text"],
+    [".hero .eyebrow, .hero a:not(.btn), .nav--hero a:not(.btn)", null, "hero_text"],
+    [".band:not(.section--tint) .eyebrow, .band:not(.section--tint) a:not(.btn)", null, "band_text"],
+    [".eyebrow, a:not(.btn):not(.brand)", null, "accent"],
+    [".card p, .section__lead, .section__meta, .nav__links a, .footer__tag, .footer__links a, .footer__legal p, " +
+      ".cta__note", null, "text_muted"],
+    [".card, .modal__dialog", "surface", "text"],
+    [".band.section--tint", "section_alt", "text"],
+    [".band", "band", "band_text"],
+    [".hero, .nav--hero", "hero", "hero_text"],
+    [".footer, .section--tint", "section_alt", "text"],
+    ["body", "background", "text"]
+  ];
+  // The mode the preview shows, whose colors a click opens.
+  function previewMode(node) {
+    return node.ownerDocument.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+  function resolveDesignPick(node) {
+    var mode = previewMode(node), m = (E.doc.theme || {})[mode] || {};
+    var onText = Array.prototype.some.call(node.childNodes, function (c) {
+      return c.nodeType === 3 && c.textContent.trim();
+    });
+    for (var at = node; at && at.nodeType === 1; at = at.parentElement) {
+      for (var i = 0; i < DESIGN_PICKS.length; i++) {
+        var rule = DESIGN_PICKS[i];
+        if (!at.matches(rule[0])) continue;
+        var key = onText ? rule[2] : rule[1];
+        if (typeof key === "function") key = key(m, at);
+        if (key) return { mode: mode, key: key, el: at.tagName === "BODY" ? null : at };
+      }
+    }
+    return null;
+  }
+  // Shows the mode's colors when the card shows the other's, then the field.
+  function openDesignPick(hit) {
+    if (E.colorMode !== hit.mode) {
+      var radio = panel.querySelector('input[name="color-mode"][value="' + hit.mode + '"]');
+      if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change")); }
+    }
+    focusField(["theme", hit.mode, hit.key]);
   }
 
   // What a click on node means: { view, path (of the field, or null), el (the
@@ -912,7 +977,8 @@
       if (d.tagName === "DETAILS" && !d.open) d.open = true;
     }
     var input = box.matches("input, textarea, select") ? box
-      : box.querySelector("input:not([type=hidden]):not([type=checkbox]), textarea, select, button.ed-icon-current, button");
+      : box.querySelector("input:not([type=hidden]):not([type=checkbox]), textarea, select, button.ed-icon-current, button")
+        || box.querySelector("input[type=checkbox]");
     box.scrollIntoView({ block: "center", behavior: "smooth" });
     box.classList.remove("is-picked");
     void box.offsetWidth;

@@ -6,6 +6,11 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- On the Design page, a click on part of the preview opens the color that
+  paints it, such as the hero's background, the announcement pill or a
+  secondary button, in the mode the preview shows.
+
 ## [2.15.0] — 2026-12-06
 
 ### Added
