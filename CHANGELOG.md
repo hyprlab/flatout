@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.14.0] — 2026-12-06
+
 ### Added
 - Secondary buttons have settings under Design, in light and dark: their
   background, text and border colors, how opaque the background and the
