@@ -1682,9 +1682,15 @@
   // The theme's colors: one card, a switch between light and dark, and the
   // chosen mode's colors in a few labeled runs. The preview follows the
   // switch, so it shows the colors being edited.
+  // Shown only while the hero's buttons have colors of their own.
+  var HERO_OWN = ["hero_primary", "hero_primary_text", "hero_button", "hero_button_opacity", "hero_button_text",
+    "hero_button_border", "hero_button_border_opacity", "hero_button_shadow"];
   var COLOR_RUNS = [
     ["Accent and buttons", ["accent", "accent_text", "button", "button_text", "highlight", "highlight_text"]],
     ["Hero and band", ["hero", "hero_text", "band", "band_text"]],
+    ["Secondary buttons", ["secondary", "secondary_opacity", "secondary_text", "secondary_border",
+      "secondary_border_opacity", "secondary_shadow"]],
+    ["Hero buttons and announcement", ["hero_buttons_own"].concat(HERO_OWN, ["hero_pill", "hero_pill_opacity"])],
     ["Backgrounds", ["background", "background_alt", "hover", "chosen", "section_alt", "surface", "border", "card_hover"]],
     ["Text", ["text", "text_muted"]],
     ["Command boxes", ["code", "code_text"]]
@@ -1718,10 +1724,29 @@
       // A color added later and not placed above still shows, at the end.
       var rest = Object.keys(colors).filter(function (n) { return !seen[n]; });
       if (rest.length) runs.push(["Other", rest]);
+      var own = getAt(E.doc, path.concat([E.colorMode, "hero_buttons_own"])) === true;
       runs.forEach(function (r) {
         if (!r[1].length) return;
         body.appendChild(el("h4", { class: "ed-colors-run", text: r[0] }));
-        r[1].forEach(function (n) { body.appendChild(field(colors[n], path.concat([E.colorMode, n]), 1)); });
+        r[1].forEach(function (n) {
+          if (!own && HERO_OWN.indexOf(n) >= 0) return;
+          var node = body.appendChild(field(colors[n], path.concat([E.colorMode, n]), 1));
+          // The switch shows or hides the hero's own button colors.
+          if (n === "hero_buttons_own") node.addEventListener("change", function (e) {
+            // Turned on, they start from what the hero shows now.
+            var m = getAt(E.doc, path.concat([E.colorMode]));
+            if (e.target.checked && m) {
+              var ink = m.hero_text;
+              Object.assign(m, { hero_primary: m.button, hero_primary_text: m.button_text, hero_button: ink,
+                hero_button_text: ink, hero_button_border: ink, hero_button_opacity: 12,
+                hero_button_border_opacity: 42, hero_button_shadow: "soft" });
+              changed();
+            }
+            var y = panel.scrollTop;
+            fill();
+            panel.scrollTop = y;
+          });
+        });
       });
     }
     fill();

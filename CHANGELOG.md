@@ -6,6 +6,14 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Secondary buttons have settings under Design, in light and dark: their
+  background, text and border colors, how opaque the background and the
+  border are, and a shadow.
+- The hero's buttons can have colors of their own, apart from the rest of
+  the site's, with a switch for each mode under Design. The hero's
+  announcement pill has its own color and opacity.
+
 ## [2.13.6] — 2026-12-06
 
 ### Changed

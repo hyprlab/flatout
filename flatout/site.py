@@ -135,6 +135,8 @@ def restore_revision(revision_id: int, who: str) -> dict | None:
     site_schema.add_hover_color(doc)
     # And one from before the card hover border had a color: the one it showed.
     site_schema.add_card_hover_color(doc)
+    # And one from before buttons and the hero's pill had settings.
+    site_schema.add_button_controls(doc)
     # Validated on the way in: the revision may name files deleted since.
     return save_draft(doc, who)
 
@@ -404,7 +406,46 @@ COLOR_VARS = {
     "background": "--bg", "background_alt": "--bg-tint", "hover": "--hover", "chosen": "--chosen", "section_alt": "--tint-strong",
     "surface": "--surface", "text": "--ink", "text_muted": "--ink-soft", "border": "--line", "card_hover": "--card-hover-line",
     "code": "--code-bg", "code_text": "--code-fg",
+    "secondary": "--secondary", "secondary_text": "--secondary-ink", "secondary_border": "--secondary-line",
+    "hero_pill": "--hero-pill",
 }
+# A shadow setting, at rest and under the pointer.
+SHADOW_VARS = {"none": ("none", "none"), "soft": ("var(--shadow-sm)", "var(--shadow-md)"),
+               "strong": ("var(--shadow-md)", "var(--shadow-lg)")}
+
+
+def _button_vars(mode: dict) -> str:
+    """Secondary buttons, the hero's buttons and its pill: opacities as
+    percentages for color-mix(), the shadows, and the hero's buttons either
+    as their own settings or following the hero as they always did."""
+    def pct(key: str, default: int) -> int:
+        v = mode.get(key, default)
+        return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 100 else default
+
+    def shadow(key: str) -> tuple[str, str]:
+        return SHADOW_VARS.get(mode.get(key), SHADOW_VARS["soft"])
+
+    rest, hover = shadow("secondary_shadow")
+    out = [f"--secondary-alpha: {pct('secondary_opacity', 100)}%; --secondary-line-alpha: "
+           f"{pct('secondary_border_opacity', 100)}%; --secondary-shadow: {rest}; --secondary-shadow-hover: {hover};",
+           f"--hero-pill-alpha: {pct('hero_pill_opacity', 16)}%;"]
+    if mode.get("hero_buttons_own") is True:
+        bg, line = pct("hero_button_opacity", 12), pct("hero_button_border_opacity", 42)
+        rest, hover = shadow("hero_button_shadow")
+        out.append(
+            f"--hero-primary: {mode['hero_primary']}; --hero-primary-ink: {mode['hero_primary_text']}; "
+            f"--hero-btn: {mode['hero_button']}; --hero-btn-ink: {mode['hero_button_text']}; "
+            f"--hero-btn-line: {mode['hero_button_border']}; "
+            f"--hero-btn-alpha: {bg}%; --hero-btn-alpha-hover: {min(100, bg + 10)}%; "
+            f"--hero-btn-line-alpha: {line}%; --hero-btn-line-alpha-hover: {min(100, line + 28)}%; "
+            f"--hero-btn-shadow: {rest}; --hero-btn-shadow-hover: {hover};")
+    else:
+        out.append(
+            "--hero-primary: var(--button); --hero-primary-ink: var(--button-ink); "
+            "--hero-btn: var(--hero-ink); --hero-btn-ink: var(--hero-ink); --hero-btn-line: var(--hero-ink); "
+            "--hero-btn-alpha: 12%; --hero-btn-alpha-hover: 22%; --hero-btn-line-alpha: 42%; "
+            "--hero-btn-line-alpha-hover: 70%; --hero-btn-shadow: var(--shadow-sm); --hero-btn-shadow-hover: var(--shadow-md);")
+    return " ".join(out)
 
 
 def _font(value: str, faces: list[str]) -> str:
@@ -439,7 +480,8 @@ def theme_css(theme: dict) -> str:
     heading = _font(theme["font_heading"], faces) if theme["font_heading"] != theme["font_body"] else "var(--font-body)"
 
     def colors(mode: dict) -> str:
-        return " ".join(f"{COLOR_VARS[k]}: {v};" for k, v in mode.items() if k in COLOR_VARS)
+        return " ".join([f"{COLOR_VARS[k]}: {v};" for k, v in mode.items() if k in COLOR_VARS]
+                        + [_button_vars(mode)])
 
     # Each palette color with the ink that reads on it: dark on light colors
     # (the yellow), white on the rest.

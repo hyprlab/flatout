@@ -455,6 +455,20 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site's card hover border took a color of its own", name)
 
+    # Secondary buttons, the hero's buttons and its announcement pill have
+    # settings (2.14.0). A site made before gets the look it showed, from its
+    # own colors; a document that has them is left alone, so this runs once.
+    from .site_schema import add_button_controls
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_button_controls(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's buttons and hero pill took settings of their own", name)
+
     # Sites can have documentation (2.8.0). A site made before gets the
     # empty, unpublished docs part; a document that has one is left alone.
     from .site_schema import add_docs

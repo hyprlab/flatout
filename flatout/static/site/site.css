@@ -150,12 +150,15 @@ h1, h2, h3 { font-family: var(--font-heading); line-height: 1.15; letter-spacing
 }
 .btn--primary:hover { --btn-bg: color-mix(in srgb, var(--button) 86%, white); box-shadow: none; }
 
+/* Secondary buttons: the theme's color, edge and shadow for them, each with
+   its opacity. */
 .btn--ghost {
-  --btn-bg: var(--surface);
-  --btn-fg: var(--ink);
-  border-color: var(--line);
+  --btn-bg: color-mix(in srgb, var(--secondary, var(--surface)) var(--secondary-alpha, 100%), transparent);
+  --btn-fg: var(--secondary-ink, var(--ink));
+  border-color: color-mix(in srgb, var(--secondary-line, var(--line)) var(--secondary-line-alpha, 100%), transparent);
+  box-shadow: var(--secondary-shadow, var(--shadow-sm));
 }
-.btn--ghost:hover { --btn-bg: var(--hover, var(--bg-tint)); }
+.btn--ghost:hover { --btn-bg: var(--hover, var(--bg-tint)); box-shadow: var(--secondary-shadow-hover, var(--shadow-md)); }
 
 .btn--dark {
   --btn-bg: var(--ink);
@@ -339,15 +342,28 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   flex-wrap: wrap;
   margin-bottom: 34px;
 }
-/* Secondary buttons on the blue hero: a white outline over the ground. */
-.hero .btn--ghost {
-  --btn-bg: color-mix(in srgb, var(--hero-ink) 12%, transparent);
-  --btn-fg: var(--hero-ink);
-  border-color: color-mix(in srgb, var(--hero-ink) 42%, transparent);
+/* The hero's buttons, and the header's download button while the header
+   sits on the hero: the theme gives them colors of their own, or the
+   hero's (site.py, _button_vars). Secondary ones are a wash over the hero,
+   a little stronger under the pointer. */
+.hero .btn--primary, .nav--hero .btn--primary {
+  --btn-bg: var(--hero-primary, var(--button));
+  --btn-fg: var(--hero-primary-ink, var(--button-ink));
 }
-.hero .btn--ghost:hover { --btn-bg: color-mix(in srgb, var(--hero-ink) 22%, transparent); border-color: color-mix(in srgb, var(--hero-ink) 70%, transparent); }
-/* The rename pill, on the blue ground: a lighter wash of it, white text. */
-.hero__rename { background: color-mix(in srgb, var(--hero-ink) 16%, transparent) !important; color: var(--hero-ink) !important; }
+.hero .btn--primary:hover, .nav--hero .btn--primary:hover { --btn-bg: color-mix(in srgb, var(--hero-primary, var(--button)) 86%, white); }
+.hero .btn--ghost {
+  --btn-bg: color-mix(in srgb, var(--hero-btn, var(--hero-ink)) var(--hero-btn-alpha, 12%), transparent);
+  --btn-fg: var(--hero-btn-ink, var(--hero-ink));
+  border-color: color-mix(in srgb, var(--hero-btn-line, var(--hero-ink)) var(--hero-btn-line-alpha, 42%), transparent);
+  box-shadow: var(--hero-btn-shadow, var(--shadow-sm));
+}
+.hero .btn--ghost:hover {
+  --btn-bg: color-mix(in srgb, var(--hero-btn, var(--hero-ink)) var(--hero-btn-alpha-hover, 22%), transparent);
+  border-color: color-mix(in srgb, var(--hero-btn-line, var(--hero-ink)) var(--hero-btn-line-alpha-hover, 70%), transparent);
+  box-shadow: var(--hero-btn-shadow-hover, var(--shadow-md));
+}
+/* The rename pill wears the announcement pill's wash. */
+.hero__rename { background: color-mix(in srgb, var(--hero-pill, var(--hero-ink)) var(--hero-pill-alpha, 16%), transparent) !important; color: var(--hero-ink) !important; }
 .hero__rename a { color: var(--hero-ink) !important; }
 .hero__badges {
   display: flex;
@@ -1353,7 +1369,7 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   border-radius: 999px;
   font-size: .9rem;
   text-align: center;
-  background: color-mix(in srgb, var(--hero-ink) 16%, transparent);
+  background: color-mix(in srgb, var(--hero-pill, var(--hero-ink)) var(--hero-pill-alpha, 16%), transparent);
   color: var(--hero-ink);
 }
 .hero__pill a { color: var(--hero-ink); font-weight: 600; text-decoration: underline; }

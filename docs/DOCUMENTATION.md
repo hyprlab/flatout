@@ -89,7 +89,13 @@ Everything on the homepage is set in the admin; there is no template to edit.
   beside their icons.
 - **Design** sets every color, for light and dark separately: the switch at
   the top of Colors picks the mode being edited, and the preview follows it.
-  It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
+  Secondary buttons have a background, text and border color, an opacity
+  for the background and for the border, and a shadow. The hero's buttons
+  follow the hero until **Give the hero's buttons their own colors** is on
+  for that mode; then its download and secondary buttons have their own
+  settings, starting from the look they had, and the header's download
+  button follows them while the header sits on the hero. The hero's
+  announcement pill has its own color and opacity. It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
   file), the base text size, the heading weight, the corner rounding and the
   content width. A site can follow the visitor's light or dark setting, or
   start in one mode; with the header's light/dark switch on, visitors can

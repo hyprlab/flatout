@@ -484,3 +484,62 @@ def test_the_card_hover_border_has_a_color_of_its_own(app, client, csrf, admin):
     doc = site_schema.default_document()
     doc["theme"]["light"].pop("card_hover")
     assert site_schema.add_card_hover_color(doc) and not site_schema.add_card_hover_color(doc)
+
+
+
+def test_buttons_and_the_hero_pill_have_settings(app, client, csrf, admin):
+    import json as _json
+    from flatout import _migrate
+    from flatout.models import SiteDocument, db
+    theme = client.get("/api/v1/site").get_json()["document"]["theme"]
+    # The defaults are the old look: secondary buttons in the surface, text and
+    # border colors; the hero's buttons following the hero.
+    for mode in ("light", "dark"):
+        t = theme[mode]
+        assert (t["secondary"], t["secondary_text"], t["secondary_border"]) == (t["surface"], t["text"], t["border"])
+        assert t["hero_buttons_own"] is False and t["hero_pill"] == t["hero_text"] and t["hero_pill_opacity"] == 16
+    page = client.get("/admin/preview").data.decode()
+    assert "--hero-btn: var(--hero-ink);" in page and "--hero-primary: var(--button);" in page
+
+    resp = client.patch("/api/v1/site", json={"theme": {"dark": {
+        "secondary_opacity": 0, "secondary_shadow": "none",
+        "hero_buttons_own": True, "hero_primary": "#222222", "hero_primary_text": "#fafafa",
+        "hero_button": "#fff7cc", "hero_button_opacity": 95, "hero_button_text": "#111111",
+        "hero_button_border_opacity": 0, "hero_button_shadow": "strong",
+        "hero_pill": "#000000", "hero_pill_opacity": 8}}}, headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    page = client.get("/admin/preview").data.decode()
+    light, dark = page.split(':root[data-theme="dark"] {', 1)
+    dark = dark.split("}", 1)[0]
+    for part in ("--secondary-alpha: 0%;", "--secondary-shadow: none;", "--hero-primary: #222222;",
+                 "--hero-primary-ink: #fafafa;", "--hero-btn: #fff7cc;", "--hero-btn-ink: #111111;",
+                 "--hero-btn-alpha: 95%;", "--hero-btn-alpha-hover: 100%;", "--hero-btn-line-alpha: 0%;",
+                 "--hero-btn-shadow: var(--shadow-md);", "--hero-btn-shadow-hover: var(--shadow-lg);",
+                 "--hero-pill: #000000;", "--hero-pill-alpha: 8%;"):
+        assert part in dark, part
+    # Light still follows the hero: the switch is each mode's own.
+    assert "--hero-btn: var(--hero-ink);" in light and "--secondary-shadow: var(--shadow-sm);" in light
+    resp = client.patch("/api/v1/site", json={"theme": {"light": {"hero_button_opacity": 101}}}, headers=h(csrf))
+    assert resp.status_code == 422
+
+    # A site from before keeps the look it had, from its own colors.
+    new = [k for k in site_schema.LIGHT if k.startswith(("secondary", "hero_primary", "hero_button", "hero_pill"))]
+    with app.app_context():
+        for row in SiteDocument.query.all():
+            doc = _json.loads(row.data)
+            for mode in ("light", "dark"):
+                for key in new:
+                    doc["theme"][mode].pop(key)
+            doc["theme"]["light"].update(hero_text="#241a34", surface="#fdfdf0", button="#f7e01d")
+            row.data = _json.dumps(doc)
+        db.session.commit()
+        _migrate(app)
+        _migrate(app)
+        for row in SiteDocument.query.all():
+            light = _json.loads(row.data)["theme"]["light"]
+            assert (light["hero_button"], light["hero_button_border"], light["hero_pill"]) == ("#241a34",) * 3
+            assert (light["secondary"], light["hero_primary"], light["hero_buttons_own"]) == ("#fdfdf0", "#f7e01d", False)
+            assert light["hero_button_opacity"] == 12
+    doc = site_schema.default_document()
+    doc["theme"]["dark"].pop("secondary")
+    assert site_schema.add_button_controls(doc) and not site_schema.add_button_controls(doc)
