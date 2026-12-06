@@ -114,6 +114,7 @@ def test_the_whole_life_of_a_release(app, client, csrf, admin, run_jobs, tmp_pat
     assert back["status"] == "live" and back["version"] == "1.2.3" and back["commit"] != old["commit"]
 
     # The site shows it, and the beta section is there while a beta is live.
+    client.patch("/api/v1/site", json={"install": {"show_version": True}}, headers=h)
     client.post("/api/v1/site/publish", json={}, headers=h)
     home = client.get("/").data.decode()
     assert "Version 1.2.3" in home and 'id="beta"' in home
