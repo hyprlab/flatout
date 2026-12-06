@@ -79,6 +79,29 @@
     if (theme) swapPictures(theme, root);
   });
 
+  /* ————— The header's menu on tablets and phones ————— */
+  // The burger opens the links under the bar; Escape, a click outside, a
+  // chosen link or a window wide enough for the bar closes it.
+  (function () {
+    var nav = document.querySelector("header.nav"), toggle = nav && nav.querySelector("[data-nav-toggle]");
+    if (!toggle) return;
+    var menu = document.getElementById("nav-menu"), wide = window.matchMedia("(min-width: 961px)");
+    function set(open) {
+      nav.classList.toggle("is-menu-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close the menu" : "Menu");
+    }
+    toggle.addEventListener("click", function () { set(!nav.classList.contains("is-menu-open")); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
+    document.addEventListener("click", function (e) {
+      if (nav.classList.contains("is-menu-open") && !nav.contains(e.target)) set(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("is-menu-open")) { set(false); toggle.focus(); }
+    });
+    wide.addEventListener("change", function (e) { if (e.matches) set(false); });
+  })();
+
   /* ————— The header over the hero ————— */
   // Trims from its full height to a slim bar over the first 140px of scroll.
   // The stylesheet reads --nav-p (0 at the top, 1 once trimmed).

@@ -46,7 +46,9 @@
         </picture>
         {%- else %}{{ app_name }}{% endif -%}
       </a>
-      <nav class="nav__links" aria-label="Primary">
+      {#- The links, once: in the bar on wide screens, and in the menu the
+          burger opens on tablets and phones. #}
+      {%- set menu_links %}
         {%- for link in doc.nav.links if link.label and link.url %}
         <a href="{{ s.link(link.url) }}">{{ s.fill(link.label) }}</a>
         {%- endfor %}
@@ -56,8 +58,19 @@
         {%- set docs_link = s.docs_link('in_nav') %}
         {%- if docs_link %}<a href="{{ docs_link.url }}"{% if docs_link.active %} aria-current="page"{% endif %}>{{ docs_link.label }}</a>{% endif %}
         {%- for link in doc.nav.icon_links if link.url and s.link(link.url) %}
-        <a class="nav__icon" href="{{ s.link(link.url) }}" target="_blank" rel="noopener" aria-label="{{ s.fill(link.label) }}" title="{{ s.fill(link.label) }}">{{ s.icon(link.icon) }}</a>
+        <a class="nav__icon" href="{{ s.link(link.url) }}" target="_blank" rel="noopener" aria-label="{{ s.fill(link.label) }}" title="{{ s.fill(link.label) }}">{{ s.icon(link.icon) }}<span class="nav__icon-label" aria-hidden="true">{{ s.fill(link.label) }}</span></a>
         {%- endfor %}
+      {%- endset %}
+      {%- set has_menu = menu_links|trim or doc.theme.show_toggle %}
+      <nav class="nav__links" id="nav-menu" aria-label="Primary">
+        {{- menu_links }}
+        {%- if doc.theme.show_toggle %}
+        <button class="nav__menu-theme" type="button" data-theme-toggle>
+          <svg class="nav__menu-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2.5a1 1 0 0 1 .9 1.4A8 8 0 0 0 20.1 15a1 1 0 0 1 1.4 1.1A10 10 0 1 1 13.5 2.6a1 1 0 0 1 1-.1Z"/></svg>
+          <svg class="nav__menu-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 17a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm17 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1Z"/></svg>
+          <span class="nav__menu-dark">Dark mode</span><span class="nav__menu-light">Light mode</span>
+        </button>
+        {%- endif %}
       </nav>
       <div class="nav__cta">
         {%- if doc.theme.show_toggle %}
@@ -68,6 +81,11 @@
         {%- endif %}
         {%- if doc.nav.cta_label %}
         <button class="btn btn--primary btn--sm" type="button" data-install-open>{{ s.fill(doc.nav.cta_label) }}</button>
+        {%- endif %}
+        {%- if has_menu %}
+        <button class="nav__burger" type="button" data-nav-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="nav__burger-open" d="M4 7h16M4 12h16M4 17h16"/><path class="nav__burger-close" d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
         {%- endif %}
       </div>
     </div>

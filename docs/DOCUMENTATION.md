@@ -105,7 +105,9 @@ Everything on the homepage is set in the admin; there is no template to edit.
   settings don't reach; it can use and change the page's variables, such as
   `--accent`.
 - **Pages** are extra pages at their own address, such as `/privacy`,
-  written in Markdown and linked from the header or the footer.
+  written in Markdown and linked from the header or the footer. On tablets
+  and phones, the header's links and light/dark switch are in a menu its
+  menu button opens; the download button stays in the bar.
 - **Docs** holds the documentation: guides at `/docs/<address>`, described
   under [Documentation](#documentation).
 - **Media** holds uploaded images and fonts. A file the site uses can't be

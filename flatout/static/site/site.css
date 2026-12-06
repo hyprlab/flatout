@@ -267,10 +267,65 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
    baselines and sit a few px apart vertically. */
 .nav__cta { display: flex; align-items: center; margin-left: 8px; }
 
-@media (max-width: 760px) {
+/* The burger and the menu's light/dark row show only on tablets and phones. */
+.nav__burger, .nav__menu-theme, .nav__icon-label { display: none; }
+
+/* Tablets and phones: the bar keeps the app's name and the download button;
+   the links and the light/dark switch move into a menu the burger opens
+   under the bar (site.js sets .is-menu-open). */
+@media (max-width: 960px) {
   .nav { position: sticky; top: 0; }
-  .nav__links { display: none; }
-  .nav__cta { margin-left: auto; }
+  .nav.nav--hero { position: fixed; }
+  .nav__cta { margin-left: auto; gap: 10px; }
+  .nav__cta .theme-toggle { display: none; }
+  .nav__burger {
+    display: inline-grid; place-items: center;
+    width: 40px; height: 40px; padding: 0;
+    border-radius: 999px; border: 1.5px solid var(--line);
+    background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .nav__burger svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .nav__burger-close { display: none; }
+  .nav.is-menu-open .nav__burger-open { display: none; }
+  .nav.is-menu-open .nav__burger-close { display: inline; }
+  .nav--hero .nav__burger {
+    background: color-mix(in srgb, var(--hero-ink) 12%, transparent);
+    border-color: color-mix(in srgb, var(--hero-ink) 42%, transparent);
+    color: var(--hero-ink);
+  }
+
+  .nav__links {
+    display: none;
+    position: absolute; top: 100%; left: 0; right: 0;
+    flex-direction: column; gap: 2px;
+    /* Each row's text lines up with the bar's content (the container's 24px
+       inset, less the row's own 10px). */
+    margin: 0; padding: 10px calc(max(24px, (100% - var(--maxw)) / 2 + 24px) - 10px) 16px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+    max-height: calc(100dvh - 72px); overflow-y: auto;
+  }
+  .nav.is-menu-open .nav__links { display: flex; }
+  .nav__links a, .nav--hero .nav__links a, .nav__menu-theme {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 10px; border-radius: var(--radius);
+    color: var(--ink); font-weight: 600; font-size: 1rem;
+  }
+  .nav__links a:hover, .nav--hero .nav__links a:hover, .nav__menu-theme:hover {
+    background: var(--hover, var(--bg-tint)); color: var(--ink); text-decoration: none;
+  }
+  .nav__links a[aria-current="page"] { color: var(--accent); }
+  .nav__links .nav__icon svg { width: 20px; height: 20px; }
+  .nav__icon-label { display: inline; }
+  .nav__menu-theme {
+    width: 100%; margin-top: 6px; padding-top: 14px;
+    border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius);
+    background: none; font-family: inherit; text-align: left; cursor: pointer;
+  }
+  .nav__menu-theme svg { width: 20px; height: 20px; fill: currentColor; }
+  .nav__menu-sun, .nav__menu-light { display: none; }
+  :root[data-theme="dark"] .nav__menu-moon, :root[data-theme="dark"] .nav__menu-dark { display: none; }
+  :root[data-theme="dark"] .nav__menu-sun, :root[data-theme="dark"] .nav__menu-light { display: inline; }
 }
 
 /* ------------------------------ hero ---------------------------- */

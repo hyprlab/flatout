@@ -10,11 +10,16 @@ All notable changes to Flatout are documented here. The format follows
 - In light mode the admin's accent is slate instead of yellow, for the
   Publish button, switches, focus rings, the chosen sidebar row and the
   outline in the editor's preview, so they read clearly on white.
+- The bar marking the current page in the admin's sidebar and settings
+  sits halfway between the highlighted row and the window's edge.
 
 ### Added
 - On the Design page, a click on part of the preview opens the color that
   paints it, such as the hero's background, the announcement pill or a
   secondary button, in the mode the preview shows.
+- On tablets and phones the site's header shows a menu button: its links,
+  icon links and light/dark switch open in a menu under the header, and
+  the download button stays in the bar. Before, the links were hidden.
 
 ## [2.15.0] — 2026-12-06
 
