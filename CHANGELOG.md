@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The chosen guide in the docs sidebar is marked by a short rounded bar set
+  just apart from its row, in place of a line along its edge.
+
 ## [2.13.5] — 2026-12-05
 
 ### Fixed
