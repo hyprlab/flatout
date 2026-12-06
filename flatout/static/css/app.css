@@ -198,6 +198,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   background: var(--panel); border-right: 1px solid var(--line);
   padding: 18px 14px 14px;
   overflow: hidden;
+  --bar-gap: 14px;              /* from the items to the window's edge */
 }
 /* Head and foot are pinned; only the middle scrolls, so the wordmark and the
    account row never scroll out of reach on a long list. */
@@ -205,7 +206,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   /* Room for the active item's bar, which sits outside the item; the
      scroller would clip it otherwise. The items stay where they were. */
-  margin-left: -8px; padding-left: 8px; }
+  margin-left: -10px; padding-left: 10px; }
 .sidebar-close { display: none; }
 
 .nav-primary { display: flex; flex-direction: column; gap: 2px; }
@@ -220,9 +221,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .navitem:hover { color: var(--ink); background: var(--hover); }
 .navitem.is-active { color: var(--ink); font-weight: 650; background: var(--selected); }
 /* The active item's marker, in the sidebar and the settings window alike: a
-   short rounded bar just outside the item, apart from it. */
+   short rounded bar outside the item, centered in the gap between the item
+   and the edge (--bar-gap). */
 .navitem.is-active::before, .settings-navitem.is-active::before {
-  content: ""; position: absolute; left: -4px; top: 50%;
+  content: ""; position: absolute; left: calc(var(--bar-gap, 14px) / -2 - 1.5px); top: 50%;
   width: 3px; height: 56%; translate: 0 -50%;
   border-radius: 3px; background: var(--accent);
 }
@@ -433,13 +435,14 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
   display: flex; flex-direction: column; min-height: 0;
   background: var(--panel); border-right: 1px solid var(--line);
   padding: 18px 12px 12px;
+  --bar-gap: 12px;
 }
 .settings-nav-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 0 4px 12px 10px; }
 .settings-nav-title { font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
 .settings-nav-close { display: none; }
 .settings-nav-tabs { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .settings-nav-list { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  margin-left: -8px; padding-left: 8px; }   /* room for the active bar, as in .sidebar-scroll */
+  margin-left: -10px; padding-left: 10px; }   /* room for the active bar, as in .sidebar-scroll */
 .settings-nav-label {
   margin: 14px 0 6px; padding: 0 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--faint);
