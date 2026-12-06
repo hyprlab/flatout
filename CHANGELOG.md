@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.15.0] — 2026-12-06
+
 ### Added
 - Button shadows under Design can be set to Custom, with the offsets, blur,
   spread, color and opacity of the shadow and of the shadow under the
