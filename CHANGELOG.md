@@ -7,6 +7,7 @@ All notable changes to Flatout are documented here. The format follows
 ## Unreleased
 
 ### Changed
+- The admin's light mode accent is a darker slate, #373C5F.
 - The header's menu button on tablets and phones is just its three lines,
   with no circle, fill or border.
 
