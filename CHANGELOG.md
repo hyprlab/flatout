@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.20.3] — 2026-12-07
+
 ### Changed
 - The About section's tagline names Windows among the formats: "A
   self-hosted Flatpak, AppImage, DEB, RPM, macOS and Windows repo builder".
