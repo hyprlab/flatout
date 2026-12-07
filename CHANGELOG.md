@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.19.0] — 2026-12-07
+
 ### Added
 - An app published as AppImages, Windows installers or other packages, with
   no Flatpak, gets the beta section and its install dialog once it has a
