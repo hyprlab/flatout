@@ -340,7 +340,9 @@
   // picker; /#install and /#install-beta open them.
   document.querySelectorAll(".modal[data-install-channel]").forEach(function (modal) {
     var channel = modal.getAttribute("data-install-channel");
-    var hash = channel === "beta" ? "#install-beta" : "#install";
+    // The links that open it; /#install opens the beta's while there is
+    // only a beta (Renderer.install_channel).
+    var hashes = (modal.getAttribute("data-install-hashes") || "").split(" ").filter(Boolean);
     var sfx = channel === "beta" ? "-beta" : "";
     var dialog = modal.querySelector(".modal__scroll");
     var lastFocus = null;
@@ -356,7 +358,7 @@
       modal.hidden = true;
       document.body.style.overflow = "";
       if (lastFocus && lastFocus.focus) lastFocus.focus();
-      if (location.hash === hash) history.replaceState(null, "", location.pathname + location.search);
+      if (hashes.indexOf(location.hash) >= 0) history.replaceState(null, "", location.pathname + location.search);
     }
     on("[data-install-open]", function (el) {
       if ((el.getAttribute("data-install-open") === "beta") === (channel === "beta")) el.addEventListener("click", open);
@@ -364,7 +366,7 @@
     modal.querySelectorAll("[data-install-close]").forEach(function (el) { el.addEventListener("click", close); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) close(); });
     // A link to /#install (or /#install-beta) opens it straight away.
-    if (location.hash === hash) open();
+    if (hashes.indexOf(location.hash) >= 0) open();
 
     // The format list: only the chosen format's instructions show. Every
     // file has a button per machine, so nothing here needs the machine.

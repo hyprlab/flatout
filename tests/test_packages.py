@@ -607,3 +607,46 @@ def test_a_site_from_before_gets_the_beta_dialog_settings_switched_off():
 def token_of(client):
     from tests.conftest import token_for
     return token_for(client)
+
+
+def test_a_beta_of_appimages_and_installers_has_the_beta_dialog(client, admin, app):
+    """An app shipped only as an AppImage and a Windows installer, with no
+    Flatpak, still gets the beta section and its dialog; while there is only
+    a beta, every Download button and /#install open the beta's dialog
+    instead of the release's empty one."""
+    from flatout.models import utcnow
+    with app.app_context():
+        db.session.add(Package(format="appimage", channel="beta", name="Gnomish-x86_64.AppImage",
+                               version="1.3.0-beta.2", arch="x86_64", status="live",
+                               path="files/Gnomish-1.3.0-beta.2-x86_64.AppImage", published_at=utcnow()))
+        db.session.add(Package(format="windows", channel="beta", name="Gnomish-x86_64.msi", control="msi",
+                               version="1.3.0-beta.2", arch="x86_64", status="live",
+                               path="files/Gnomish-1.3.0-beta.2-x86_64.msi", published_at=utcnow()))
+        db.session.commit()
+    resp = client.patch("/api/v1/site/sections/beta", json={"show_version": True}, headers=h(token_of(client)))
+    assert resp.status_code == 200, resp.get_json()
+    assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
+    page = client.get("/").get_data(as_text=True)
+    stable, beta = page.split('id="install-modal-beta"', 1)
+    assert 'data-section="beta"' in stable and "Beta 1.3.0-beta.2</p>" in stable
+    assert 'data-install-open="beta"' in stable and re.search(r"data-install-open(?!=)", stable) is None
+    assert 'data-install-hashes=""' in stable and 'data-install-hashes="#install-beta #install"' in beta
+    assert 'value="appimage"' in beta and 'value="windows"' in beta
+    assert "http://localhost/download/beta/Gnomish-x86_64.AppImage" in beta
+
+    # With no Flatpak beta to download, the chooser switched off changes nothing.
+    resp = client.patch("/api/v1/site/sections/beta", json={"chooser": False}, headers=h(token_of(client)))
+    assert resp.status_code == 200, resp.get_json()
+    assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
+    page = client.get("/").get_data(as_text=True)
+    assert 'id="install-modal-beta"' in page and "-beta.flatpakref\" download>" not in page
+
+    # Once there is a release, the buttons open the release's dialog again.
+    with app.app_context():
+        db.session.add(Package(format="appimage", channel="stable", name="Gnomish-x86_64.AppImage",
+                               version="1.2.0", arch="x86_64", status="live",
+                               path="files/Gnomish-1.2.0-x86_64.AppImage", published_at=utcnow()))
+        db.session.commit()
+    stable, beta = client.get("/").get_data(as_text=True).split('id="install-modal-beta"', 1)
+    assert re.search(r"data-install-open(?!=)", stable) and 'data-install-hashes="#install"' in stable
+    assert 'data-install-hashes="#install-beta"' in beta

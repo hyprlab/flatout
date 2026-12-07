@@ -22,6 +22,8 @@ from .models import Media, SiteDocument, SiteRevision, db, get_setting, utcnow
 from .sanitize import sanitize_html, url_is_safe
 
 REVISIONS_KEPT = 100
+# What packages.public_info lists by channel, beside the Flatpak builds.
+PACKAGE_FORMATS = ("rpm", "deb", "appimage", "macos", "windows", "files")
 
 
 # ———————————————————————————— Storage ————————————————————————————
@@ -198,13 +200,15 @@ class Renderer:
         app = doc["app"]
         pk = self.repo["packages"]
         newest_package = pk["rpm"]["stable"] or pk["deb"]["stable"] or (pk["macos"]["stable"] or pk["windows"]["stable"] or [{}])[0]
+        newest_beta = pk["rpm"]["beta"] or pk["deb"]["beta"] or (pk["appimage"]["beta"] or pk["macos"]["beta"]
+                                                                  or pk["windows"]["beta"] or pk["files"]["beta"] or [{}])[0]
         self.values = {
             "app_name": app["name"],
             "app_tagline": app["tagline"],
             "app_id": self.repo["app_id"],
             # An app published only as packages still has a version to show.
             "version": (self.repo["stable"] or newest_package).get("version", ""),
-            "beta_version": (self.repo["beta"] or {}).get("version", ""),
+            "beta_version": (self.repo["beta"] or newest_beta).get("version", ""),
             "site_url": self.base,
             "site_host": re.sub(r"^https?://", "", self.base),
             "repo_url": self.repo["repo_url"],
@@ -356,12 +360,37 @@ class Renderer:
         for section in self.doc["sections"]:
             if not section["enabled"]:
                 continue
-            if section["type"] == "beta" and not self.repo["beta"]:
+            if section["type"] == "beta" and not self.has_builds("beta"):
                 continue
             if section["type"] == "releases" and not self.repo["history"]:
                 continue
             out.append(section)
         return out
+
+    def has_builds(self, channel: str) -> bool:
+        """Whether a channel has anything to install: a Flatpak build or any
+        package, so an app shipped only as an AppImage or a Windows
+        installer has a beta too."""
+        pk = self.repo["packages"]
+        return bool(self.repo[channel]) or any(pk[f][channel] for f in PACKAGE_FORMATS)
+
+    def beta_dialog(self) -> dict | None:
+        """The beta section whose button opens the beta's install dialog, if
+        it is on the page: with its chooser on, or always when there is no
+        Flatpak beta, whose install file is all the button could download
+        otherwise."""
+        sec = next((x for x in self.sections() if x["type"] == "beta"), None)
+        return sec if sec and (sec.get("chooser", True) or not self.repo["beta"]) else None
+
+    def install_channel(self) -> str:
+        """The dialog the Download and Install buttons and /#install open:
+        the release's, or the beta's while there is only a beta, so they
+        never open a dialog with nothing in it."""
+        return "beta" if not self.has_builds("stable") and self.beta_dialog() else "stable"
+
+    def install_open(self) -> Markup:
+        """The attribute those buttons carry (site.js)."""
+        return Markup('data-install-open="beta"' if self.install_channel() == "beta" else "data-install-open")
 
     def pages(self, where: str) -> list[dict]:
         return [p for p in self.doc["pages"] if p["published"] and p.get(where)]

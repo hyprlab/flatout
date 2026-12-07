@@ -6,6 +6,12 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- An app published as AppImages, Windows installers or other packages, with
+  no Flatpak, gets the beta section and its install dialog once it has a
+  beta. While there is only a beta, the header's button, Download buttons and
+  links to `/#install` open the beta's dialog instead of an empty one
+
 ## [2.18.0] — 2026-12-07
 
 ### Added

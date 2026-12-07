@@ -80,7 +80,7 @@
         </button>
         {%- endif %}
         {%- if doc.nav.cta_label %}
-        <button class="btn btn--primary btn--sm" type="button" data-install-open>{{ s.fill(doc.nav.cta_label) }}</button>
+        <button class="btn btn--primary btn--sm" type="button" {{ s.install_open() }}>{{ s.fill(doc.nav.cta_label) }}</button>
         {%- endif %}
         {%- if has_menu %}
         <button class="nav__burger" type="button" data-nav-toggle aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
@@ -109,7 +109,7 @@
         {%- if doc.footer.tagline %}<p class="footer__tag">{{ s.fill(doc.footer.tagline) }}</p>{% endif %}
       </div>
       <nav class="footer__links" aria-label="Footer">
-        {%- if doc.footer.show_install_link %}<a href="#install" data-install-open>Install</a>{% endif %}
+        {%- if doc.footer.show_install_link %}<a href="#install" {{ s.install_open() }}>Install</a>{% endif %}
         {%- for link in doc.footer.links if link.label and s.link(link.url) %}
         <a href="{{ s.link(link.url) }}">{{ s.fill(link.label) }}</a>
         {%- endfor %}
@@ -185,10 +185,10 @@
 
   {% with channel = 'stable' %}{% include "site/install_dialog.html" %}{% endwith %}
   {#- The beta section's own chooser, while the section is on the page (it is
-      only while a beta exists) with its chooser switched on; sites saved
-      before the switch existed have it on. #}
-  {%- set beta_sec = s.sections()|selectattr('type', 'equalto', 'beta')|first %}
-  {%- if beta_sec and beta_sec.get('chooser', true) %}
+      only while a beta exists) with its chooser switched on, or with no
+      Flatpak beta to download instead (Renderer.beta_dialog). #}
+  {%- set beta_sec = s.beta_dialog() %}
+  {%- if beta_sec %}
   {% with channel = 'beta', title = beta_sec.title, icon = beta_sec.icon %}{% include "site/install_dialog.html" %}{% endwith %}
   {%- endif %}
 

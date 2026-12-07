@@ -5,9 +5,10 @@
 {%- set rv = '' if whole else ' reveal-me' %}
 {%- macro beta_button() %}
     {%- if sec.button_label %}
-    {#- With the chooser on, the button opens the beta's install dialog
-        (layout.html), as the install button does the stable one's. #}
-    {%- if sec.get('chooser', true) %}
+    {#- The button opens the beta's install dialog (layout.html), as the
+        install button does the stable one's, unless the chooser is off and
+        there is a Flatpak beta whose install file it downloads instead. #}
+    {%- if s.beta_dialog() %}
     <div class="actions{{ rv }}"><a class="btn btn--primary" href="#install-beta" data-install-open="beta">
     {%- else %}
     <div class="actions{{ rv }}"><a class="btn btn--primary" href="{{ s.repo.beta_flatpakref_url }}" download>
@@ -23,7 +24,10 @@
       {%- if sec.icon %}<img class="beta__icon" src="{{ sec.icon }}" alt="{{ s.fill(s.doc.app.name) }} beta app icon" width="88" height="88">{% endif %}
       {%- if sec.title %}<h2 class="section__title">{{ s.fill(sec.title) }}</h2>{% endif %}
       {%- if sec.lead %}<p class="section__lead">{{ s.md_inline(sec.lead) }}</p>{% endif %}
-      {%- if beta and (sec.show_version is not defined or sec.show_version) %}<p class="section__meta">Beta {{ versions(s.repo, beta) }}</p>{% endif %}
+      {%- if sec.show_version is not defined or sec.show_version %}
+      {%- if beta %}<p class="section__meta">Beta {{ versions(s.repo, beta) }}</p>
+      {%- elif s.values.beta_version %}<p class="section__meta">Beta {{ s.values.beta_version }}</p>{% endif %}
+      {%- endif %}
     </div>
     <div class="beta__body{% if whole %} reveal-me{% endif %} beta__body--button-{{ 'text' if sec.button_at == 'text' else 'warning' }}"{% if sec.width and sec.width != 712 %} style="max-width: {{ sec.width|int }}px"{% endif %}>
     {%- if sec.warning %}<div class="notice notice--warn{{ rv }}">{{ s.md(sec.warning) }}</div>{% endif %}
