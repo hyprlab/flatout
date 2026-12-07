@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.22.0] — 2026-12-07
+
 ### Added
 - What's new and the release notes page show packages' versions and notes as well as Flatpak releases, so an app published only as AppImages, Windows installers or other packages has its release history on the site.
 
