@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.17.0] — 2026-12-07
+
 ### Added
 - The badge icon above a text or call-to-action section's title has its own
   colors under Design, in light and dark: the box, whether it is shaded,
