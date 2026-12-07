@@ -483,6 +483,20 @@ def _migrate(app: Flask) -> None:
             db.session.commit()
             app.logger.info("migrated: the %s site's announcement pill took text and border colors of its own", name)
 
+    # The badge icon above a text or call-to-action section's title has
+    # colors of its own (2.17.0). A site made before gets the ones it
+    # showed, its accent's; a document that has them is left alone.
+    from .site_schema import add_badge_colors
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_badge_colors(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's badge icon took colors of its own", name)
+
     # Sites can have documentation (2.8.0). A site made before gets the
     # empty, unpublished docs part; a document that has one is left alone.
     from .site_schema import add_docs

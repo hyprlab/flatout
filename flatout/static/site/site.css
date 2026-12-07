@@ -1458,8 +1458,8 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   width: 76px; height: 76px;
   margin: 0 auto 22px;
   border-radius: 6px;
-  background: var(--accent-gradient);
-  color: var(--accent-ink);
+  background: var(--badge-fill, var(--accent-gradient));
+  color: var(--badge-ink, var(--accent-ink));
   display: grid; place-items: center;
   box-shadow: var(--shadow-md);
 }

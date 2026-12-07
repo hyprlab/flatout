@@ -595,3 +595,40 @@ def test_the_announcement_pill_has_text_and_border_colors(app, client, csrf, adm
     doc = site_schema.default_document()
     doc["theme"]["dark"].pop("hero_pill_text")
     assert site_schema.add_pill_colors(doc) and not site_schema.add_pill_colors(doc)
+
+
+def test_the_badge_icon_has_colors_of_its_own(app, client, csrf, admin):
+    import json as _json
+    from flatout import _migrate
+    from flatout.models import SiteDocument, db
+    theme = client.get("/api/v1/site").get_json()["document"]["theme"]
+    # The defaults are the old look: the accent, shaded, with its text color.
+    for mode in ("light", "dark"):
+        t = theme[mode]
+        assert (t["badge"], t["badge_text"], t["badge_gradient"]) == (t["accent"], t["accent_text"], True)
+    resp = client.patch("/api/v1/site", json={"theme": {"dark": {
+        "badge": "#f7e01d", "badge_text": "#222222", "badge_gradient": False}}}, headers=h(csrf))
+    assert resp.status_code == 200, resp.get_json()
+    page = client.get("/admin/preview").data.decode()
+    light, dark = page.split(':root[data-theme="dark"] {', 1)
+    dark = dark.split("}", 1)[0]
+    assert "--badge: #f7e01d;" in dark and "--badge-ink: #222222;" in dark and "--badge-fill: var(--badge);" in dark
+    assert "--badge-fill: linear-gradient(160deg, color-mix(in srgb, var(--badge) 70%, white), var(--badge));" in light
+    # A site from before keeps its accent's look.
+    with app.app_context():
+        for row in SiteDocument.query.all():
+            doc = _json.loads(row.data)
+            for mode in ("light", "dark"):
+                for key in ("badge", "badge_gradient", "badge_text"):
+                    doc["theme"][mode].pop(key)
+            doc["theme"]["light"].update(accent="#123456", accent_text="#fefefe")
+            row.data = _json.dumps(doc)
+        db.session.commit()
+        _migrate(app)
+        _migrate(app)
+        for row in SiteDocument.query.all():
+            light = _json.loads(row.data)["theme"]["light"]
+            assert (light["badge"], light["badge_text"], light["badge_gradient"]) == ("#123456", "#fefefe", True)
+    doc = site_schema.default_document()
+    doc["theme"]["dark"].pop("badge")
+    assert site_schema.add_badge_colors(doc) and not site_schema.add_badge_colors(doc)

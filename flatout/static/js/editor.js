@@ -740,6 +740,7 @@
     [".btn--ghost", "secondary", "secondary"],
     [".btn--primary", "button", "button"],
     [".checklist__mark, .stat-card__big", "highlight", "highlight"],
+    [".badge-icon", "badge", "badge"],
     [".code-copy, .code-panel, .prose pre, .prose code, .install-steps code, .install-note code, .how__after code, " +
       ".how__lead code, .term code", "code", "code_text"],
     [".method__face", function (m, node) {
@@ -1774,6 +1775,7 @@
     ["Accent and buttons", ["accent", "accent_text", "button", "button_text", "highlight", "highlight_text"]],
     ["Secondary buttons", ["secondary", "secondary_opacity", "secondary_text", "secondary_border",
       "secondary_border_opacity", "secondary_shadow"].concat(shadowParts("secondary_shadow"))],
+    ["Badge icons", ["badge", "badge_gradient", "badge_text"]],
     ["Hero", ["hero", "hero_text"]],
     ["Hero buttons and announcement", ["hero_buttons_own"].concat(HERO_OWN, ["hero_pill", "hero_pill_opacity", "hero_pill_text", "hero_pill_border",
       "hero_pill_border_opacity", "hero_pill_border_width"])],

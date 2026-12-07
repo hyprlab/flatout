@@ -603,6 +603,11 @@ def mode_colors(d: dict, label: str) -> F:
         "secondary_border_opacity": integer("Secondary button border opacity (%)", d["secondary_border_opacity"], 0, 100),
         "secondary_shadow": select("Secondary button shadow", SHADOWS, d["secondary_shadow"]),
         **shadow_fields("secondary_shadow", "Secondary button", d),
+        # The badge icon above a text or call-to-action section's title.
+        "badge": color("Badge icon box", d["badge"]),
+        "badge_gradient": boolean("Badge icon box gradient", d["badge_gradient"],
+                                  help="Shades the box from lighter at the top to its color at the foot."),
+        "badge_text": color("Badge icon", d["badge_text"]),
         # The hero's buttons follow the hero unless the owner gives them
         # colors of their own; the pill always has its own.
         "hero_buttons_own": boolean("Give the hero's buttons their own colors", d["hero_buttons_own"],
@@ -651,6 +656,7 @@ LIGHT = {
     "hero_primary": "#fec11e", "hero_primary_text": "#3a2b00", "hero_button": "#ffffff", "hero_button_text": "#ffffff",
     "hero_button_border": "#ffffff", "hero_pill": "#ffffff", "hero_pill_text": "#ffffff",
     "hero_pill_border": "#ffffff", **BUTTON_LOOK,
+    "badge": "#004eff", "badge_gradient": True, "badge_text": "#ffffff",
     **shadow_defaults("secondary_shadow", "#241a34", 8, 12), **shadow_defaults("hero_button_shadow", "#241a34", 8, 12),
 }
 DARK = {
@@ -663,6 +669,7 @@ DARK = {
     "hero_primary": "#fec11e", "hero_primary_text": "#3a2b00", "hero_button": "#ffffff", "hero_button_text": "#ffffff",
     "hero_button_border": "#ffffff", "hero_pill": "#ffffff", "hero_pill_text": "#ffffff",
     "hero_pill_border": "#ffffff", **BUTTON_LOOK,
+    "badge": "#7d97ff", "badge_gradient": True, "badge_text": "#0d0b1f",
     **shadow_defaults("secondary_shadow", "#000000", 30, 45), **shadow_defaults("hero_button_shadow", "#000000", 30, 45),
 }
 
@@ -771,6 +778,24 @@ def add_button_controls(doc: dict) -> bool:
                       hero_primary=own("button"), hero_primary_text=own("button_text"),
                       hero_button=ink, hero_button_text=ink, hero_button_border=ink, hero_pill=ink,
                       hero_pill_text=ink, hero_pill_border=ink, **BUTTON_LOOK)
+        changed = True
+    return changed
+
+
+def add_badge_colors(doc: dict) -> bool:
+    """Give a document from before the badge icon had colors of its own
+    (2.17.0) the ones it showed: its accent, shaded, with the accent's text
+    color for the icon, in each mode. False when it has them already."""
+    changed = False
+    for mode, base in (("light", LIGHT), ("dark", DARK)):
+        colors = doc.get("theme", {}).get(mode)
+        if not isinstance(colors, dict) or "badge" in colors:
+            continue
+
+        def own(key):
+            v = colors.get(key)
+            return v if isinstance(v, str) and HEX_RE.match(v) else base[key]
+        colors.update(badge=own("accent"), badge_gradient=True, badge_text=own("accent_text"))
         changed = True
     return changed
 

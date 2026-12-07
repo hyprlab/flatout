@@ -137,6 +137,8 @@ def restore_revision(revision_id: int, who: str) -> dict | None:
     site_schema.add_card_hover_color(doc)
     # And one from before buttons and the hero's pill had settings.
     site_schema.add_button_controls(doc)
+    # And one from before the badge icon had colors: the accent's.
+    site_schema.add_badge_colors(doc)
     # And one from before the hero's pill had text and border colors: the hero's.
     site_schema.add_pill_colors(doc)
     # Validated on the way in: the revision may name files deleted since.
@@ -409,6 +411,7 @@ COLOR_VARS = {
     "surface": "--surface", "text": "--ink", "text_muted": "--ink-soft", "border": "--line", "card_hover": "--card-hover-line",
     "code": "--code-bg", "code_text": "--code-fg",
     "secondary": "--secondary", "secondary_text": "--secondary-ink", "secondary_border": "--secondary-line",
+    "badge": "--badge", "badge_text": "--badge-ink",
     "hero_pill": "--hero-pill", "hero_pill_text": "--hero-pill-ink", "hero_pill_border": "--hero-pill-line",
 }
 # A shadow setting, at rest and under the pointer.
@@ -444,6 +447,9 @@ def _button_vars(mode: dict) -> str:
     rest, hover = shadow("secondary_shadow")
     out = [f"--secondary-alpha: {pct('secondary_opacity', 100)}%; --secondary-line-alpha: "
            f"{pct('secondary_border_opacity', 100)}%; --secondary-shadow: {rest}; --secondary-shadow-hover: {hover};",
+           # The badge icon's box: shaded from lighter at the top, or flat.
+           "--badge-fill: " + ("linear-gradient(160deg, color-mix(in srgb, var(--badge) 70%, white), var(--badge));"
+                               if mode.get("badge_gradient", True) is not False else "var(--badge);"),
            f"--hero-pill-alpha: {pct('hero_pill_opacity', 16)}%; "
            f"--hero-pill-line-alpha: {pct('hero_pill_border_opacity', 0)}%; "
            f"--hero-pill-line-width: {min(pct('hero_pill_border_width', 1), 8)}px;"]
