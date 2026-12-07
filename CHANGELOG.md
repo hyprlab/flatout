@@ -6,6 +6,11 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+- Links in the footer's legal line, such as the Flatout credit, now take
+  the line's text color with an underline, so they stay readable when the
+  accent color matches the footer.
+
 ## [2.20.0] — 2026-12-07
 
 ### Added

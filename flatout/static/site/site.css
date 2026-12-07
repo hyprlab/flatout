@@ -812,6 +812,10 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   border-top: 1px solid var(--line);
 }
 .footer__legal p { margin: 0; color: var(--ink-soft); font-size: .86rem; }
+/* Links in the legal line take the text's color, which the owner's theme
+   keeps readable on the footer, unlike the accent (which can match it).
+   The underline marks them as links. */
+.footer__legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* --------------------------- legal pages ------------------------ */
 .legal-page { padding: 56px 0 84px; }
