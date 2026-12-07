@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.20.0] — 2026-12-07
+
 ### Added
 - The Beta channel section can show everything the install guide does: the
   app icon, what you'll need, the distro guide, and the closing text and
