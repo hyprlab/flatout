@@ -6,6 +6,13 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- The Beta channel section can show everything the install guide does: the
+  app icon, what you'll need, the distro guide, and the closing text and
+  buttons. Each part shows the install guide's own content, the beta's own,
+  or nothing. A beta section from before shows none of them until chosen;
+  a new one starts with the install guide's.
+
 ## [2.19.0] — 2026-12-07
 
 ### Added

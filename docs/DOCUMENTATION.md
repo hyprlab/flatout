@@ -150,8 +150,11 @@ Sections have finer controls where a layout calls for them:
   the row can join the section above it.
 - **Text**: a width, the buttons under the introduction or after the text,
   and whether it fades in as one, heading by heading, or not at all.
-- **Beta channel**: an icon, the version shown or not, the button after the
-  warning or after the text, a note under it, and a command in a copy box.
+- **Beta channel**: an icon (its own, or the app's), the version shown or
+  not, the button after the warning or after the text, a note under it, and
+  a command in a copy box. It can also show the install guide's parts: what
+  you'll need, the distro guide, and the closing text and buttons. Each one
+  shows the install guide's own, the beta's own, or nothing.
   The button opens the beta's own install dialog, as the install button opens
   the release's: the machines the beta is built for, and its install file,
   bundles, repository and dnf and apt packages. `/#install-beta` opens it

@@ -76,7 +76,8 @@ class F:
     item_label: str = ""            # list: what one item is called in the editor
     title_field: str = ""           # list of groups: the field that names an item
     folds: list | None = None       # group: [{key, label, fields}], drawn as folds in the editor
-    switch: str = ""                # group: a bool field; the editor shows the others only while it is on
+    switch: str = ""                # group: a field; the editor shows the others only while it is switch_on
+    switch_on: Any = True           # group: the switch's value that shows the others
 
     def to_json(self) -> dict:
         out: dict[str, Any] = {"type": self.type, "label": self.label}
@@ -99,6 +100,7 @@ class F:
                 out["folds"] = self.folds
             if self.switch:
                 out["switch"] = self.switch
+                out["switch_on"] = self.switch_on
         if self.type not in ("list", "group") or (self.type == "list" and self.default):
             out["default"] = self.default
         return out
@@ -295,6 +297,42 @@ def badge_look() -> F:
     return out
 
 
+# One distro of an install guide's distro tabs.
+DISTRO = group("Distro", {
+    "name": text("Name", max=40),
+    "status": select("Status", [("ready", "Works out of the box"), ("setup", "Needs a one-time setup")], "ready"),
+    "status_text": text("Status label", max=100),
+    "body": markdown("Text", max=4000),
+    "steps": items("Steps", group("Step", {
+        "text": markdown("Text", max=1200),
+        "command": textarea("Command", max=600, help="Shown in a copyable box."),
+    }), max=10, item_label="step", title_field="text"),
+    "command": textarea("Final command", max=600, help="Shown in a copyable box."),
+    "command_at": select("The command goes", [("end", "After the steps"), ("body", "Right after the text")],
+                         "end"),
+    "steps_title": text("Steps heading", max=120, help="Optional, above the steps."),
+    "steps_intro": markdown("Before the steps", max=2000),
+    "note": markdown("Note at the end", max=2000),
+})
+
+
+# Where the beta section takes a part of the install guide from.
+PART_SOURCES = [("install", "Same as the install guide"), ("own", "Its own"), ("off", "Hidden")]
+
+
+def install_part(label: str, fields: dict) -> F:
+    """One part of the install guide as the beta section shows it: the
+    install guide's own, the beta's own (the fields), or none. Hidden until
+    chosen, so a beta section from before looks as it did; a new one starts
+    with the install guide's (new_section)."""
+    out = group(label, {"source": select(
+        "Shows", PART_SOURCES, "off",
+        help="Same as the install guide keeps one copy for both. Its own gives the beta different content."),
+        **fields})
+    out.switch, out.switch_on = "source", "own"
+    return out
+
+
 @dataclass
 class SectionType:
     label: str
@@ -439,22 +477,7 @@ SECTION_TYPES: dict[str, SectionType] = {
             }), max=10, item_label="requirement", title_field="title"),
             "requirements_note": markdown("Note under the requirements", max=2000),
             "distros_title": text("Distro guide title", "Will it run on my distro?", max=120),
-            "distros": items("Distros", group("Distro", {
-                "name": text("Name", max=40),
-                "status": select("Status", [("ready", "Works out of the box"), ("setup", "Needs a one-time setup")], "ready"),
-                "status_text": text("Status label", max=100),
-                "body": markdown("Text", max=4000),
-                "steps": items("Steps", group("Step", {
-                    "text": markdown("Text", max=1200),
-                    "command": textarea("Command", max=600, help="Shown in a copyable box."),
-                }), max=10, item_label="step", title_field="text"),
-                "command": textarea("Final command", max=600, help="Shown in a copyable box."),
-                "command_at": select("The command goes", [("end", "After the steps"), ("body", "Right after the text")],
-                                     "end"),
-                "steps_title": text("Steps heading", max=120, help="Optional, above the steps."),
-                "steps_intro": markdown("Before the steps", max=2000),
-                "note": markdown("Note at the end", max=2000),
-            }), max=12, item_label="distro", title_field="name"),
+            "distros": items("Distros", DISTRO, max=12, item_label="distro", title_field="name"),
             "after": markdown("Text after the guide", max=4000),
             "buttons": buttons(),
             "closing": items("Closing blocks", group("Block", {
@@ -469,6 +492,9 @@ SECTION_TYPES: dict[str, SectionType] = {
     "beta": SectionType(
         "Beta channel", "How to install the beta. Shown only while a beta release exists.",
         {
+            "show_icon": boolean("Show the app icon", False,
+                                 help="Above the title, as the install guide shows it. An icon chosen below is "
+                                      "shown instead."),
             "icon": image("Icon", help="Optional, above the title: the beta's own app icon, say."),
             "title": text("Title", "Install {app_name} beta", max=160),
             "lead": markdown("Introduction", max=600),
@@ -488,6 +514,27 @@ SECTION_TYPES: dict[str, SectionType] = {
             "command": textarea("Command", max=600,
                                 help="Shown in a copyable box, such as flatpak install --from {beta_flatpakref_url}"),
             "after": markdown("Small print after the command", max=2000),
+            # The install guide's parts, after the beta's own.
+            "requirements": install_part("What you'll need", {
+                "title": text("Requirements title", "What you'll need", max=120),
+                "items": items("Requirements", group("Requirement", {
+                    "title": text("Title", max=120),
+                    "body": markdown("Text", max=1200),
+                }), max=10, item_label="requirement", title_field="title"),
+                "note": markdown("Note under the requirements", max=2000),
+            }),
+            "distros": install_part("Distro guide", {
+                "title": text("Distro guide title", "Will it run on my distro?", max=120),
+                "items": items("Distros", DISTRO, max=12, item_label="distro", title_field="name"),
+            }),
+            "closing": install_part("Closing text and buttons", {
+                "after": markdown("Text after the guide", max=4000),
+                "buttons": buttons(),
+                "blocks": items("Closing blocks", group("Block", {
+                    "text": markdown("Text", max=2000),
+                    "buttons": buttons(),
+                }), max=6, item_label="block", title_field="text"),
+            }),
             "width": integer("Text width (px)", 712, 400, 1100, help="How wide everything under the title may run."),
             "tinted": boolean("Tinted background", True),
             "reveal": select("Fade in as it scrolls into view",
@@ -1297,12 +1344,17 @@ def default_document() -> dict:
 
 
 def new_section(stype: str, existing_ids: set[str]) -> dict:
-    """An empty section of a type, with an id not yet used on the page."""
+    """An empty section of a type, with an id not yet used on the page. A
+    new beta section shows the install guide's parts too."""
     base = stype if stype != "cta" else "call-to-action"
     sid, n = base, 2
     while sid in existing_ids:
         sid, n = f"{base}-{n}", n + 1
-    return _section(sid, stype)
+    out = _section(sid, stype)
+    if stype == "beta":
+        for part in ("requirements", "distros", "closing"):
+            out[part]["source"] = "install"
+    return out
 
 
 # ———————————————————————————— Validation ————————————————————————————

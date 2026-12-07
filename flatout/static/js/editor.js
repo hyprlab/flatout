@@ -1848,7 +1848,8 @@
   }
 
   // A group with a switch (f.switch) shows its other fields only while the
-  // switch is on. Turned on, a group named here first takes these values.
+  // switch has the value f.switch_on (true for a switch, or a choice).
+  // Turned on, a group named here first takes these values.
   var SWITCH_SEEDS = {
     // A section's badge starts from the theme's Badge icons colors.
     badge: function (b) {
@@ -1860,6 +1861,21 @@
       if (typeof l.badge_gradient === "boolean") b.gradient = l.badge_gradient;
     }
   };
+  // A beta section's own part starts as a copy of the install guide's, when
+  // it has nothing of its own yet.
+  function fromInstall(map) {
+    return function (part) {
+      var guide = E.doc.sections.filter(function (x) { return x.type === "install"; })[0];
+      if (!guide) return;
+      Object.keys(map).forEach(function (own) {
+        var cur = part[own], empty = cur == null || cur === "" || (Array.isArray(cur) && !cur.length);
+        if (empty && guide[map[own]] != null) part[own] = JSON.parse(JSON.stringify(guide[map[own]]));
+      });
+    };
+  }
+  SWITCH_SEEDS.requirements = fromInstall({ title: "requirements_title", items: "requirements", note: "requirements_note" });
+  SWITCH_SEEDS.distros = fromInstall({ title: "distros_title", items: "distros" });
+  SWITCH_SEEDS.closing = fromInstall({ after: "after", buttons: "buttons", blocks: "closing" });
   function groupControl(f, path, depth) {
     var body = el("div", { class: "ed-group-body" });
     // A document saved before the group existed: give it the defaults, which
@@ -1867,13 +1883,15 @@
     if (getAt(E.doc, path) == null && getAt(E.doc, path.slice(0, -1)) != null) setAt(E.doc, path, defaultFor(f));
     function draw() {
       body.innerHTML = "";
-      var on = !f.switch || getAt(E.doc, path.concat([f.switch])) === true;
+      var showWhen = f.switch_on === undefined ? true : f.switch_on;
+      var on = !f.switch || getAt(E.doc, path.concat([f.switch])) === showWhen;
       Object.keys(f.fields).forEach(function (name) {
         if (!on && name !== f.switch) return;
         var node = body.appendChild(field(f.fields[name], path.concat([name]), depth + 1));
         if (name === f.switch) node.addEventListener("change", function (e) {
           var seed = SWITCH_SEEDS[path[path.length - 1]];
-          if (e.target.checked && seed) { seed(getAt(E.doc, path)); changed(); }
+          var nowOn = getAt(E.doc, path.concat([f.switch])) === showWhen;
+          if (nowOn && seed) { seed(getAt(E.doc, path)); changed(); }
           var y = panel.scrollTop;
           draw();
           panel.scrollTop = y;

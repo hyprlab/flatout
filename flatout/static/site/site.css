@@ -1902,6 +1902,8 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
 /* ———————— The beta section's optional pieces ———————— */
 .beta__icon { display: block; width: 88px; height: auto; margin: 0 auto 14px; }
 .beta__body { margin-inline: auto; }
+/* The install guide's closing text, centered as it is in the guide. */
+.beta__body .cta__note { text-align: center; }
 .beta__note { text-align: center; margin: 0 0 14px; }
 /* The beta's button stands apart from what is around it: 2rem above and
    below, the note (if any) kept close under it and the room after that. */

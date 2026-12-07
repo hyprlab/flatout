@@ -676,3 +676,43 @@ def test_a_text_section_stored_before_the_badge_look_still_renders(app, client, 
         db.session.commit()
     resp = client.get("/admin/preview")
     assert resp.status_code == 200 and '<div class="badge-icon reveal-me">' in resp.data.decode()
+
+
+def test_the_beta_section_shows_the_install_guide_s_parts(client, csrf, admin, repo_state):
+    def beta_block():
+        page = preview(client)
+        block = page[page.index('id="beta"'):]
+        return block[:block.index("</section>")]
+    section(client, csrf, "install", requirements_title="Before you start",
+            requirements=[{"title": "64-bit Linux", "body": "Any distribution."}], requirements_note="A *note*",
+            closing=[{"text": "Found a bug?", "buttons": [{"label": "Report it", "url": "https://example.com/issues",
+                                                          "icon": "github", "style": "ghost"}]}])
+    # A beta section from before shows none of them.
+    block = beta_block()
+    assert "reqs" not in block and "oscompat" not in block and "Found a bug?" not in block
+    # The install guide's: one copy for both.
+    section(client, csrf, "beta", show_icon=True, requirements={"source": "install"},
+            distros={"source": "install"}, closing={"source": "install"})
+    block = beta_block()
+    assert 'class="beta__icon" src="' in block
+    assert "Before you start" in block and "64-bit Linux" in block and "<em>note</em>" in block
+    assert 'class="oscompat reveal-me" data-tabs' in block and 'id="beta-tab-1"' in block
+    assert "Found a bug?" in block and "https://example.com/issues" in block
+    # Its own, and one part hidden.
+    section(client, csrf, "beta", requirements={"source": "own", "title": "Beta needs",
+                                                "items": [{"title": "A recent kernel", "body": ""}]},
+            distros={"source": "off"}, closing={"source": "own", "after": "Beta feedback welcome."})
+    block = beta_block()
+    assert "Beta needs" in block and "A recent kernel" in block and "64-bit Linux" not in block
+    assert "oscompat" not in block
+    assert "Beta feedback welcome." in block and "Found a bug?" not in block
+    # The install guide itself is unchanged by any of it.
+    page = preview(client)
+    guide = page[page.index('id="install"'):]
+    assert "Before you start" in guide[:guide.index("</section>")]
+
+
+def test_a_new_beta_section_starts_with_the_install_guide_s_parts():
+    sec = site_schema.new_section("beta", set())
+    assert [sec[p]["source"] for p in ("requirements", "distros", "closing")] == ["install"] * 3
+    assert site_schema.SECTION_TYPES["beta"].fields["requirements"].to_json()["switch_on"] == "own"

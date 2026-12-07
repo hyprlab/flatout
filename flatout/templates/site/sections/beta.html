@@ -1,4 +1,5 @@
 {% from "site/macros.html" import command, versions %}
+{% from "site/sections/_install_parts.html" import requirements, distros, closing %}
 {%- set beta = s.repo.beta %}
 {#- "parts" fades each piece in on its own; "whole" the heading, then the rest. -#}
 {%- set whole = sec.reveal == 'whole' %}
@@ -21,7 +22,8 @@
 <section id="{{ sec.id }}" class="section{% if sec.tinted is not defined or sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container narrow">
     <div class="section__head{% if whole %} reveal-me{% endif %}">
-      {%- if sec.icon %}<img class="beta__icon" src="{{ sec.icon }}" alt="{{ s.fill(s.doc.app.name) }} beta app icon" width="88" height="88">{% endif %}
+      {%- if sec.icon %}<img class="beta__icon" src="{{ sec.icon }}" alt="{{ s.fill(s.doc.app.name) }} beta app icon" width="88" height="88">
+      {%- elif sec.show_icon %}<img class="beta__icon" src="{{ s.icon_url }}" alt="" width="88" height="88">{% endif %}
       {%- if sec.title %}<h2 class="section__title">{{ s.fill(sec.title) }}</h2>{% endif %}
       {%- if sec.lead %}<p class="section__lead">{{ s.md_inline(sec.lead) }}</p>{% endif %}
       {%- if sec.show_version is not defined or sec.show_version %}
@@ -39,6 +41,17 @@
     <div class="{{ rv.strip() }}">{{ command(s, sec.command, sec.id ~ '-cmd') }}</div>
     {%- endif %}
     {%- if sec.after %}<div class="install-note beta__after{{ rv }}">{{ s.md(sec.after) }}</div>{% endif %}
+    {#- The install guide's parts: its own content, the beta's, or none. #}
+    {%- set guide = (s.doc.sections|selectattr('type', 'equalto', 'install')|first) or {} %}
+    {%- set req = sec.get('requirements') or {} %}
+    {%- if req.source == 'install' %}{{ requirements(s, guide.requirements_title, guide.requirements, guide.requirements_note, rv) }}
+    {%- elif req.source == 'own' %}{{ requirements(s, req.title, req['items'], req.note, rv) }}{% endif %}
+    {%- set dis = sec.get('distros') or {} %}
+    {%- if dis.source == 'install' %}{{ distros(s, sec.id, guide.distros_title, guide.distros, rv) }}
+    {%- elif dis.source == 'own' %}{{ distros(s, sec.id, dis.title, dis['items'], rv) }}{% endif %}
+    {%- set clo = sec.get('closing') or {} %}
+    {%- if clo.source == 'install' %}{{ closing(s, guide.after, guide.buttons, guide.closing, rv) }}
+    {%- elif clo.source == 'own' %}{{ closing(s, clo.after, clo.buttons, clo.blocks, rv) }}{% endif %}
     </div>
   </div>
 </section>
