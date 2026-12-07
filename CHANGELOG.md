@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.20.1] — 2026-12-07
+
 ### Changed
 - The Coming soon, Maintenance and Off pages no longer draw an outline
   around the app icon.
