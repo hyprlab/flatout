@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The Coming soon, Maintenance and Off pages no longer draw an outline
+  around the app icon.
+
 ### Fixed
 - Links in the footer's legal line, such as the Flatout credit, now take
   the line's text color with an underline, so they stay readable when the
