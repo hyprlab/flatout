@@ -385,7 +385,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "eyebrow": text("Eyebrow", max=60, help="A small label above the title."),
             "title": text("Title", max=160),
-            "lead": markdown("Introduction", max=600),
+            "lead": markdown("Introduction", max=None),
             "columns": select("Columns on wide screens", [("2", "Two"), ("3", "Three"), ("4", "Four")], "4"),
             "cards": items("Cards", group("Card", {
                 "icon": icon(),

@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The introduction of a Feature cards section has no length limit.
+
 ## [2.20.4] — 2026-12-07
 
 ### Fixed

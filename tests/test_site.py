@@ -44,6 +44,14 @@ def test_every_problem_is_reported_with_its_path():
             "$.nav.unknown"} <= paths
 
 
+def test_the_feature_cards_introduction_has_no_length_limit():
+    doc = site_schema.default_document()
+    features = next(s for s in doc["sections"] if s["type"] == "features")
+    features["lead"] = "A long introduction. " * 500
+    assert next(s for s in site_schema.validate(doc)["sections"] if s["type"] == "features")["lead"] == features["lead"]
+    assert "max" not in site_schema.SECTION_TYPES["features"].fields["lead"].to_json()
+
+
 def test_a_partial_document_takes_defaults():
     doc = site_schema.validate({"app": {"name": "Hello"}})
     assert doc["app"]["name"] == "Hello" and doc["theme"]["font_size"] == 16
