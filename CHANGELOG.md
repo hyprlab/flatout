@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.20.4] — 2026-12-07
+
 ### Fixed
 - On a phone, a hero with a screenshot and a long fade now blends fully into
   the section below it instead of ending at the window with a hard edge.
