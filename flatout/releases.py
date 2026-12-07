@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 
-from .models import Release, get_setting
+from .models import Package, Release, get_setting
 
 CHANNELS = ("stable", "beta")
 # Debian and RPM name some architectures their own way.
@@ -84,29 +84,35 @@ def _summary(rows: list[Release]) -> dict | None:
 
 def history(channel: str | None = "stable", limit: int | None = 20) -> list[dict]:
     """Published versions, newest first, one entry per version however many
-    architectures it was built for. Rollbacks and promotions are left out:
-    they bring back or move a build, they don't make a new version. No
+    architectures and formats it was built for: Flatpak builds and packages
+    (an AppImage, a Windows installer, an .rpm) alike, so an app published
+    without a Flatpak has its history too. Rollbacks and promotions are left
+    out: they bring back or move a build, they don't make a new version. No
     limit is every version there is, for the release notes page."""
-    query = Release.query.filter(Release.status.in_(("live", "superseded")),
-                                 Release.origin != "rollback")
+    published = ("live", "superseded")
+    builds = Release.query.filter(Release.status.in_(published), Release.origin != "rollback")
+    packages = Package.query.filter(Package.status.in_(published), Package.version != "")
     if channel:
-        query = query.filter_by(channel=channel)
-    query = query.order_by(Release.published_at.desc(), Release.id.desc())
-    rows = (query.limit(limit * 4) if limit else query).all()
+        builds, packages = builds.filter_by(channel=channel), packages.filter_by(channel=channel)
+    rows = []
+    for query, model in ((builds, Release), (packages, Package)):
+        query = query.order_by(model.published_at.desc(), model.id.desc())
+        rows += (query.limit(limit * 4) if limit else query).all()
+    rows.sort(key=lambda r: r.published_at or r.created_at, reverse=True)
     seen: "OrderedDict[tuple, dict]" = OrderedDict()
     for r in rows:
-        key = (r.channel, r.version)
-        entry = seen.get(key)
-        if entry is None:
-            seen[key] = {
-                "version": r.version, "channel": r.channel, "notes": r.notes,
-                "published_at": (r.published_at or r.created_at).isoformat() + "Z",
-                "arches": [r.arch],
-            }
-        elif r.arch not in entry["arches"]:
+        key = (r.channel, version_key(r.version))
+        entry = seen.setdefault(key, {
+            "version": r.version, "channel": r.channel, "notes": "",
+            "published_at": (r.published_at or r.created_at).isoformat() + "Z",
+            "arches": [],
+        })
+        if isinstance(r, Release):
+            entry["version"] = r.version   # the bundle's spelling, the one the site shows
+        if r.arch and r.arch not in entry["arches"]:
             entry["arches"].append(r.arch)
-            if not entry["notes"] and r.notes:
-                entry["notes"] = r.notes
+        if not entry["notes"] and r.notes:
+            entry["notes"] = r.notes
     return list(seen.values())[:limit] if limit else list(seen.values())
 
 

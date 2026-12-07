@@ -196,7 +196,10 @@ A page under Pages can show release notes (its **Shows** field): its text
 as an introduction, then every version published on either channel with its
 notes, sorted by version (newest or oldest first), filtered to stable or
 beta while a beta exists, and with an index of versions to jump to. It reads
-the repository as What's new does, so it needs no editing. A new site has
+the repository as What's new does, so it needs no editing. Both count
+packages as releases too: an app published only as AppImages, Windows
+installers or other packages has its versions and their notes there, taken
+from whichever upload of a version has notes. A new site has
 one at `/releases`; its address, title, text and links in the header and
 footer are set like any page's. What's new ends with a button to the first
 published one, labeled in the section's settings (empty hides it).

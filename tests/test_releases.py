@@ -137,6 +137,31 @@ def add_build(app, arch, version, notes="", minutes=0, channel="stable"):
         db.session.commit()
 
 
+def add_package(app, version, notes="", channel="stable", fmt="appimage", arch="x86_64", minutes=0):
+    from datetime import timedelta
+    from flatout.models import Package
+    with app.app_context():
+        db.session.add(Package(format=fmt, channel=channel, name=f"Hello-{arch}.{fmt}", version=version,
+                               arch=arch, notes=notes, status="live",
+                               published_at=utcnow() + timedelta(minutes=minutes)))
+        db.session.commit()
+
+
+def test_an_app_without_a_flatpak_has_its_history(app, client, csrf, admin):
+    from flatout.releases import history
+    add_package(app, "2.0", notes="Packages only.")
+    add_package(app, "2.0", fmt="windows", arch="aarch64")
+    add_package(app, "2.1.0-beta.1", notes="A beta.", channel="beta", minutes=5)
+    with app.app_context():
+        (entry,) = history("stable")
+        assert (entry["version"], entry["notes"], set(entry["arches"])) == ("2.0", "Packages only.", {"x86_64", "aarch64"})
+        assert [e["version"] for e in history(None)] == ["2.1.0-beta.1", "2.0"]
+    client.post("/api/v1/site/publish", json={}, headers=h(csrf))
+    assert "Packages only." in client.get("/").data.decode()
+    everything = client.get("/releases?channel=all").data.decode()
+    assert "Packages only." in everything and "A beta." in everything
+
+
 def test_versions_order_the_way_people_read_them():
     from flatout.releases import version_key
     assert version_key("1.10") > version_key("1.9") > version_key("1.2.3")
