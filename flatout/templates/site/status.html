@@ -20,8 +20,6 @@
       <div class="status__art">
         <img class="status__icon" src="{{ s.icon_url }}" alt="{{ app_name }}" width="144" height="144">
       </div>
-      <p class="status__badge"><span class="status__pulse" aria-hidden="true"></span>
-        {{ {'maintenance': 'Maintenance in progress', 'off': 'Flatpak repository'}.get(state, app_name) }}</p>
       <h1 class="status__title">{{ s.fill(page.title) }}</h1>
       {%- if page.message %}<p class="status__message">{{ s.md_inline(page.message) }}</p>{% endif %}
       {%- if state == 'maintenance' %}

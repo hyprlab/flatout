@@ -6,6 +6,16 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The Coming soon, Maintenance and Off pages no longer show the badge with
+  the pulsing dot above the title.
+
+### Fixed
+- Links in the legal line at the foot of the Coming soon, Maintenance and
+  Off pages, such as the Flatout credit, now take the line's text color with
+  an underline, so they stay readable when the accent color matches the
+  page.
+
 ## [2.20.1] — 2026-12-07
 
 ### Changed
