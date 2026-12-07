@@ -278,21 +278,19 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   .nav.nav--hero { position: fixed; }
   .nav__cta { margin-left: auto; gap: 10px; }
   .nav__cta .theme-toggle { display: none; }
+  /* Just the three lines: no fill, border or circle. The button keeps a
+     40px box so it stays easy to tap. */
   .nav__burger {
     display: inline-grid; place-items: center;
-    width: 40px; height: 40px; padding: 0;
-    border-radius: 999px; border: 1.5px solid var(--line);
-    background: var(--surface); color: var(--ink); cursor: pointer;
+    width: 40px; height: 40px; padding: 0; margin-right: -8px;
+    border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer;
   }
-  .nav__burger svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .nav__burger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .nav__burger svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .nav__burger-close { display: none; }
   .nav.is-menu-open .nav__burger-open { display: none; }
   .nav.is-menu-open .nav__burger-close { display: inline; }
-  .nav--hero .nav__burger {
-    background: color-mix(in srgb, var(--hero-ink) 12%, transparent);
-    border-color: color-mix(in srgb, var(--hero-ink) 42%, transparent);
-    color: var(--hero-ink);
-  }
+  .nav--hero .nav__burger { color: var(--hero-ink); }
 
   .nav__links {
     display: none;

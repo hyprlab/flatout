@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The header's menu button on tablets and phones is just its three lines,
+  with no circle, fill or border.
+
 ## [2.16.0] — 2026-12-06
 
 ### Changed
