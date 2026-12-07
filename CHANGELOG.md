@@ -6,6 +6,13 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- A text or call-to-action section's badge icon can have its own look,
+  apart from the site's Badge icons colors: the box and icon colors for
+  light and dark, the box's opacity and shading, a border, the shadow, the
+  corner rounding and the size. It starts from the site's colors when it
+  is turned on.
+
 ## [2.17.0] — 2026-12-07
 
 ### Added

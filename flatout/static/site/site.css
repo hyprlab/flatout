@@ -1465,6 +1465,27 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 }
 .text-block--left .badge-icon { margin-left: 0; }
 .badge-icon .ico { width: 44px; height: 44px; }
+/* A section's badge with a look of its own (the badge macro): its colors
+   for each mode, opacity, shading, border, shadow, rounding and size. The
+   :root raises it over a site's own CSS for .badge-icon. */
+:root .badge-icon.badge-icon--own {
+  --b: var(--bl); --i: var(--il); --l: var(--ll);
+  --bsh: var(--shadow-md);
+  width: var(--bz); height: var(--bz);
+  border-radius: var(--br);
+  background: color-mix(in srgb, var(--b) var(--ba), transparent);
+  color: var(--i);
+  /* The border is drawn inside the edge, so the box keeps its size. */
+  box-shadow: var(--bsh), inset 0 0 0 var(--lw) color-mix(in srgb, var(--l) var(--la), transparent);
+}
+:root .badge-icon.badge-icon--own.badge-icon--shaded {
+  background: linear-gradient(160deg, color-mix(in srgb, color-mix(in srgb, var(--b) 70%, white) var(--ba), transparent),
+                              color-mix(in srgb, var(--b) var(--ba), transparent));
+}
+:root .badge-icon.badge-icon--shadow-none { --bsh: 0 0 #0000; }
+:root .badge-icon.badge-icon--shadow-strong { --bsh: var(--shadow-lg); }
+:root[data-theme="dark"] .badge-icon.badge-icon--own { --b: var(--bd); --i: var(--id); --l: var(--ld); }
+.badge-icon--own .ico { width: calc(var(--bz) * .58); height: calc(var(--bz) * .58); }
 .cta__note > :first-child { margin-top: 0; }
 .cta__note p { margin: 0 0 10px; }
 .band__inner--solo { grid-template-columns: 1fr; max-width: 760px; }

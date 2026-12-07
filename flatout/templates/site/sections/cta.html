@@ -1,8 +1,8 @@
-{% from "site/macros.html" import buttons %}
+{% from "site/macros.html" import buttons, badge %}
 <section id="{{ sec.id }}" class="section{% if sec.tinted %} section--tint{% endif %}" data-section="{{ sec.id }}">
   <div class="container cta">
     {%- if sec.show_icon %}<img class="cta__icon reveal-me" src="{{ s.icon_url }}" alt="" width="88" height="88">
-    {%- elif sec.icon %}<div class="badge-icon reveal-me">{{ s.icon(sec.icon) }}</div>{% endif %}
+    {%- elif sec.icon %}{{ badge(s, sec, ' reveal-me') }}{% endif %}
     {%- if sec.title %}<h2 class="section__title reveal-me">{{ s.fill(sec.title) }}</h2>{% endif %}
     {%- if sec.lead %}<p class="section__lead cta__lead reveal-me">{{ s.md_inline(sec.lead) }}</p>{% endif %}
     {{ buttons(s, sec.buttons) }}

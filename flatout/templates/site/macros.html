@@ -76,3 +76,15 @@
   {%- if r.notes %}<div class="prose release__notes">{{ s.md(r.notes) }}</div>{% endif %}
 </li>
 {%- endmacro %}
+
+{#- A section's badge icon: the theme's Badge icons colors, or the section's
+    own look (badge_look in site_schema.py) as variables site.css reads. #}
+{% macro badge(s, sec, extra='') -%}
+{%- set b = sec.get('badge') or {} -%}
+{%- if b.own -%}
+<div class="badge-icon badge-icon--own{% if b.gradient %} badge-icon--shaded{% endif %} badge-icon--shadow-{{ b.shadow or 'soft' }}{{ extra }}"
+  style="--bl: {{ b.box }}; --bd: {{ b.box_dark }}; --ba: {{ b.box_opacity|int }}%; --il: {{ b.icon }}; --id: {{ b.icon_dark }}; --ll: {{ b.border }}; --ld: {{ b.border_dark }}; --la: {{ b.border_opacity|int }}%; --lw: {{ b.border_width|int }}px; --br: {{ b.radius|int }}px; --bz: {{ b.size|int }}px">{{ s.icon(sec.icon) }}</div>
+{%- else -%}
+<div class="badge-icon{{ extra }}">{{ s.icon(sec.icon) }}</div>
+{%- endif -%}
+{%- endmacro %}

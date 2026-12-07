@@ -1847,9 +1847,40 @@
     ]);
   }
 
+  // A group with a switch (f.switch) shows its other fields only while the
+  // switch is on. Turned on, a group named here first takes these values.
+  var SWITCH_SEEDS = {
+    // A section's badge starts from the theme's Badge icons colors.
+    badge: function (b) {
+      var t = E.doc.theme || {}, l = t.light || {}, d = t.dark || {};
+      if (l.badge) b.box = l.badge;
+      if (d.badge) b.box_dark = d.badge;
+      if (l.badge_text) b.icon = l.badge_text;
+      if (d.badge_text) b.icon_dark = d.badge_text;
+      if (typeof l.badge_gradient === "boolean") b.gradient = l.badge_gradient;
+    }
+  };
   function groupControl(f, path, depth) {
     var body = el("div", { class: "ed-group-body" });
-    Object.keys(f.fields).forEach(function (name) { body.appendChild(field(f.fields[name], path.concat([name]), depth + 1)); });
+    // A document saved before the group existed: give it the defaults, which
+    // the next save fills in anyway, so its fields have somewhere to write.
+    if (getAt(E.doc, path) == null && getAt(E.doc, path.slice(0, -1)) != null) setAt(E.doc, path, defaultFor(f));
+    function draw() {
+      body.innerHTML = "";
+      var on = !f.switch || getAt(E.doc, path.concat([f.switch])) === true;
+      Object.keys(f.fields).forEach(function (name) {
+        if (!on && name !== f.switch) return;
+        var node = body.appendChild(field(f.fields[name], path.concat([name]), depth + 1));
+        if (name === f.switch) node.addEventListener("change", function (e) {
+          var seed = SWITCH_SEEDS[path[path.length - 1]];
+          if (e.target.checked && seed) { seed(getAt(E.doc, path)); changed(); }
+          var y = panel.scrollTop;
+          draw();
+          panel.scrollTop = y;
+        });
+      });
+    }
+    draw();
     var details = el("details", { class: "ed-group", "data-path": pathKey(path), open: depth === 0 && path[path.length - 1] !== "dark" ? true : null }, [
       el("summary", { class: "ed-group-title" }, [el("span", { text: f.label })]),
       f.help ? el("p", { class: "hint ed-hint", text: f.help }) : null,

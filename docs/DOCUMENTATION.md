@@ -98,7 +98,9 @@ Everything on the homepage is set in the admin; there is no template to edit.
   settings, starting from the look they had, and the header's download
   button follows them while the header sits on the hero. The hero's
   announcement pill has its own color, opacity, text color and border. The badge icon above a
-  text or call-to-action section's title has its own box and icon colors. It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
+  text or call-to-action section's title has its own box and icon colors. A
+  section's **Badge look** can give its own badge different colors, a
+  border, a shadow, rounding and size. It also sets the icon palette, the fonts (Cantarell, Inter, system fonts, or an uploaded font
   file), the base text size, the heading weight, the corner rounding and the
   content width. A site can follow the visitor's light or dark setting, or
   start in one mode; with the header's light/dark switch on, visitors can

@@ -632,3 +632,47 @@ def test_the_badge_icon_has_colors_of_its_own(app, client, csrf, admin):
     doc = site_schema.default_document()
     doc["theme"]["dark"].pop("badge")
     assert site_schema.add_badge_colors(doc) and not site_schema.add_badge_colors(doc)
+
+
+def test_a_text_section_badge_can_have_its_own_look(app, client, csrf, admin):
+    doc = client.get("/api/v1/site").get_json()["document"]
+    doc["sections"].append({"id": "open", "type": "text", "icon": "github", "title": "Free and open source"})
+    assert client.put("/api/v1/site", json=doc, headers=h(csrf)).status_code == 200
+    doc = client.get("/api/v1/site").get_json()["document"]
+    sec = next(s for s in doc["sections"] if s["id"] == "open")
+    # Off by default: the theme's badge, as before.
+    assert sec["badge"]["own"] is False
+    page = client.get("/admin/preview").data.decode()
+    assert '<div class="badge-icon reveal-me">' in page
+    sec["badge"].update(own=True, box="#ffffff", box_dark="#212830", box_opacity=90, gradient=False,
+                        icon="#212830", icon_dark="#f7df1e", border_opacity=40, border_width=2,
+                        shadow="none", radius=20, size=96)
+    assert client.put("/api/v1/site", json=doc, headers=h(csrf)).status_code == 200
+    page = client.get("/admin/preview").data.decode()
+    assert 'class="badge-icon badge-icon--own badge-icon--shadow-none reveal-me"' in page
+    for part in ("--bl: #ffffff;", "--bd: #212830;", "--ba: 90%;", "--il: #212830;", "--id: #f7df1e;",
+                 "--la: 40%;", "--lw: 2px;", "--br: 20px;", "--bz: 96px"):
+        assert part in page, part
+    # A value out of range is refused, with its path.
+    sec["badge"]["size"] = 400
+    resp = client.put("/api/v1/site", json=doc, headers=h(csrf))
+    assert resp.status_code == 422
+    assert any(e["path"].endswith(".badge.size") for e in resp.get_json()["errors"])
+    assert site_schema.SECTION_TYPES["text"].fields["badge"].to_json()["switch"] == "own"
+
+
+def test_a_text_section_stored_before_the_badge_look_still_renders(app, client, csrf, admin):
+    import json as _json
+    from flatout.models import SiteDocument, db
+    doc = client.get("/api/v1/site").get_json()["document"]
+    doc["sections"].append({"id": "open", "type": "text", "icon": "github", "title": "Free and open source"})
+    assert client.put("/api/v1/site", json=doc, headers=h(csrf)).status_code == 200
+    with app.app_context():
+        row = db.session.get(SiteDocument, "draft")
+        stored = _json.loads(row.data)
+        for sec in stored["sections"]:
+            sec.pop("badge", None)
+        row.data = _json.dumps(stored)
+        db.session.commit()
+    resp = client.get("/admin/preview")
+    assert resp.status_code == 200 and '<div class="badge-icon reveal-me">' in resp.data.decode()

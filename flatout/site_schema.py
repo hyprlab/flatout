@@ -76,6 +76,7 @@ class F:
     item_label: str = ""            # list: what one item is called in the editor
     title_field: str = ""           # list of groups: the field that names an item
     folds: list | None = None       # group: [{key, label, fields}], drawn as folds in the editor
+    switch: str = ""                # group: a bool field; the editor shows the others only while it is on
 
     def to_json(self) -> dict:
         out: dict[str, Any] = {"type": self.type, "label": self.label}
@@ -96,6 +97,8 @@ class F:
             out["fields"] = {k: f.to_json() for k, f in self.fields.items()}
             if self.folds:
                 out["folds"] = self.folds
+            if self.switch:
+                out["switch"] = self.switch
         if self.type not in ("list", "group") or (self.type == "list" and self.default):
             out["default"] = self.default
         return out
@@ -262,6 +265,36 @@ def add_release_notes_page(doc: dict) -> bool:
 
 # ———————————————————————————— Section types ————————————————————————————
 
+BADGE_SHADOWS = [("none", "None"), ("soft", "Soft"), ("strong", "Strong")]
+
+
+def badge_look() -> F:
+    """A section's badge icon, styled on its own instead of by the theme's
+    Badge icons colors: box, icon and border colors for each mode, and the
+    box's opacity, shading, shadow, rounding and size."""
+    out = group("Badge look", {
+        "own": boolean("Give this badge its own look", False,
+                       help="Off, it uses the Badge icons colors under Design. Turned on, it starts from them."),
+        "box": color("Badge box color in light mode", "#004eff"),
+        "box_dark": color("Badge box color in dark mode", "#7d97ff"),
+        "box_opacity": integer("Badge box opacity (%)", 100, 0, 100,
+                               help="0 shows the page through the box, 100 is the solid color."),
+        "gradient": boolean("Badge box gradient", True,
+                            help="Shades the box from lighter at the top to its color at the foot."),
+        "icon": color("Badge icon color in light mode", "#ffffff"),
+        "icon_dark": color("Badge icon color in dark mode", "#0d0b1f"),
+        "border": color("Badge border color in light mode", "#ffffff"),
+        "border_dark": color("Badge border color in dark mode", "#ffffff"),
+        "border_opacity": integer("Badge border opacity (%)", 0, 0, 100, help="0 hides the border."),
+        "border_width": integer("Badge border width (px)", 1, 0, 8),
+        "shadow": select("Badge shadow", BADGE_SHADOWS, "soft"),
+        "radius": integer("Badge corner rounding (px)", 6, 0, 80),
+        "size": integer("Badge box size (px)", 76, 40, 160, help="The icon is drawn at a little over half of it."),
+    })
+    out.switch = "own"
+    return out
+
+
 @dataclass
 class SectionType:
     label: str
@@ -379,6 +412,7 @@ SECTION_TYPES: dict[str, SectionType] = {
                                           "{: .center} or {: .left} on the line after a paragraph or list "
                                           "aligns it on its own; {#name} after a heading makes it #name."),
             "icon": icon("Badge icon", help="Optional, shown above the title."),
+            "badge": badge_look(),
             "align": select("Alignment", [("center", "Centered"), ("left", "Left")], "center"),
             "tinted": boolean("Tinted background"),
             "width": integer("Text width (px)", 712, 400, 1100, help="How wide the title and text may run."),
@@ -526,6 +560,7 @@ SECTION_TYPES: dict[str, SectionType] = {
         {
             "show_icon": boolean("Show the app icon", False),
             "icon": icon("Badge icon", help="Shown when the app icon is off."),
+            "badge": badge_look(),
             "title": text("Title", max=160),
             "lead": markdown("Introduction", max=600),
             "buttons": buttons(),
