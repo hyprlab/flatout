@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.20.2] — 2026-12-07
+
 ### Changed
 - The Coming soon, Maintenance and Off pages no longer show the badge with
   the pulsing dot above the title.
