@@ -355,12 +355,17 @@ class Renderer:
 
     def sections(self) -> list[dict]:
         """The sections to draw, in order. A beta section only appears while a
-        beta exists, and the release list only once there is a release."""
+        beta exists, and not while the install guide offers that beta as the
+        only build there is; switched to, not once the release has caught up
+        with it either. The release list only once there is a release."""
         out = []
+        guide_offers_beta = self.install_channel() == "beta" and any(
+            x["enabled"] and x["type"] == "install" for x in self.doc["sections"])
         for section in self.doc["sections"]:
             if not section["enabled"]:
                 continue
-            if section["type"] == "beta" and not self.has_builds("beta"):
+            if section["type"] == "beta" and (not self.has_builds("beta") or guide_offers_beta
+                                              or (section.get("hide_after_release") and not self.beta_is_ahead())):
                 continue
             if section["type"] == "releases" and not self.repo["history"]:
                 continue
@@ -385,8 +390,27 @@ class Renderer:
     def install_channel(self) -> str:
         """The dialog the Download and Install buttons and /#install open:
         the release's, or the beta's while there is only a beta, so they
-        never open a dialog with nothing in it."""
-        return "beta" if not self.has_builds("stable") and self.beta_dialog() else "stable"
+        never open a dialog with nothing in it. Whether a beta section is on
+        the page has no say: an app can start out as a beta and move on to
+        its first release with nothing to change."""
+        return "beta" if not self.has_builds("stable") and self.has_builds("beta") else "stable"
+
+    def newest_version(self, channel: str) -> str:
+        """The newest version a channel has in any format, or ""."""
+        from .releases import release_key
+        pk = self.repo["packages"]
+        found = [(self.repo[channel] or {}).get("version", "")]
+        found += [(pk[f][channel] or {}).get("version", "") for f in ("rpm", "deb")]
+        found += [x.get("version", "") for f in ("appimage", "macos", "windows", "files") for x in pk[f][channel]]
+        found = [v for v in found if v]
+        return max(found, key=release_key) if found else ""
+
+    def beta_is_ahead(self) -> bool:
+        """Whether the beta is newer than the release: always while there is
+        no release."""
+        from .releases import release_key
+        stable, beta = self.newest_version("stable"), self.newest_version("beta")
+        return bool(beta) and (not stable or release_key(beta) > release_key(stable))
 
     def install_open(self) -> Markup:
         """The attribute those buttons carry (site.js)."""

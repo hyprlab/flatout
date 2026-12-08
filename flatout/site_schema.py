@@ -469,6 +469,10 @@ SECTION_TYPES: dict[str, SectionType] = {
             "show_icon": boolean("Show the app icon", True),
             "title": text("Title", "Install {app_name}", max=160),
             "lead": markdown("Introduction", max=600),
+            "beta_note": markdown("Note while there is only a beta", max=1000,
+                                  help="While the app has a beta but no release yet, the download button offers the "
+                                       "beta and this note is shown under the introduction, such as: {app_name} is in "
+                                       "beta and updates to the first release by itself. Gone once a release is out."),
             "download_label": text("Download button label", "Download", max=60),
             "requirements_title": text("Requirements title", "What you'll need", max=120),
             "requirements": items("Requirements", group("Requirement", {
@@ -490,7 +494,8 @@ SECTION_TYPES: dict[str, SectionType] = {
         },
     ),
     "beta": SectionType(
-        "Beta channel", "How to install the beta. Shown only while a beta release exists.",
+        "Beta channel", "How to install the beta. Shown only while a beta release exists and there is a release "
+                        "too: until the first release, the install guide offers the beta itself.",
         {
             "show_icon": boolean("Show the app icon", False,
                                  help="Above the title, as the install guide shows it. An icon chosen below is "
@@ -499,6 +504,9 @@ SECTION_TYPES: dict[str, SectionType] = {
             "title": text("Title", "Install {app_name} beta", max=160),
             "lead": markdown("Introduction", max=600),
             "show_version": boolean("Show the beta's version", False),
+            "hide_after_release": boolean("Hide once the release catches up", False,
+                                          help="Hidden while the newest release is as new as the newest beta, or "
+                                               "newer, and shown again with the next beta."),
             "warning": markdown("Warning box", max=2000),
             "body": markdown("Text", max=4000),
             "button_label": text("Button label", "Download beta", max=60),

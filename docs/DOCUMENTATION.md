@@ -159,9 +159,14 @@ Sections have finer controls where a layout calls for them:
   the release's: the machines the beta is built for, and its install file,
   bundles, repository and dnf and apt packages. `/#install-beta` opens it
   too. Switched off, the button downloads the beta's install file.
+  **Hide once the release catches up** hides the section while the newest
+  release is as new as the newest beta, and shows it again with the next beta.
 - **Install guide**: a distro's command can come right after its text, its
   steps can have a heading of their own, and a note can close it; closing
-  blocks put text and its buttons in turn after the guide.
+  blocks put text and its buttons in turn after the guide. While the app has
+  a beta but no release yet, its download button offers the beta, and a
+  **Note while there is only a beta** shows under the introduction. Once the
+  first release is out, both go back to the release with nothing to edit.
 - **Install dialog**: every way to install has the same fields, in a fold of
   its own in the editor: whether it is offered, its name, text above and
   below its buttons (or its commands), and any number of folded tips, each
@@ -190,7 +195,10 @@ paragraph or list aligns it or sets it in small print, and `{#name}` after a
 heading makes it a link target, `#name`.
 
 Some sections follow the repository on their own: the beta section appears
-only while a beta release is live, and What's new once a release exists.
+only while a beta release is live and there is a release too (until the first
+release, the install guide offers the beta itself), and What's new once a
+release exists. Hiding the beta section never changes what the install
+guide offers.
 
 A page under Pages can show release notes (its **Shows** field): its text
 as an introduction, then every version published on either channel with its
@@ -417,7 +425,7 @@ is comes from its first bytes:
 | `/deb/<remote>.gpg` | The signing key, for a `Signed-By` of your own |
 | `/download/<name>-<arch>.rpm`, `.deb` | The newest package (`<name>-beta-<arch>` for the beta) |
 | `/download/<file>`, `/download/beta/<file>` | The newest AppImage, Mac or Windows app, or other file |
-| `/download/<file>.zsync`, `/download/beta/<file>.zsync` | The newest AppImage's zsync file, which installed copies check for updates |
+| `/download/<file>.zsync`, `/download/beta/<file>.zsync` | The newest AppImage's zsync file, which installed copies check for updates (the beta's gives the release once that is newer) |
 | `/appimage/<id>/<file>` | One version of an AppImage, and its own `.zsync` beside it |
 | `/sparkle/appcast.xml` | The Sparkle appcast for the stable channel, which a Mac app checks |
 | `/sparkle/appcast-beta.xml` | The Sparkle appcast with the stable and beta channels together (only the betas, for a beta that is an app of its own) |
@@ -488,6 +496,11 @@ name without its version: `App-1.2.0-x86_64.AppImage` is published as
 `App-x86_64.AppImage`, and the next version takes the same address over. An
 AppImage whose name says no architecture gets one added. Give a download name
 when uploading to choose another; give the same one every time.
+
+A beta's address, `/download/beta/<name>.zsync`, gives the release of the
+same name once that is newer than the newest beta, so an installed beta moves
+on to the final release, as Mac and Windows betas do. A beta published under a
+name of its own, such as `App-Beta-x86_64.AppImage`, stays with its betas.
 
 The address starts with the public address under Signing and addresses, or,
 when none is pinned, the one the upload came in on. Installed copies keep the

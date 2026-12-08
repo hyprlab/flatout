@@ -504,8 +504,10 @@ def test_the_apt_method_s_wording(client, admin, app):
 def test_the_beta_has_an_install_dialog_of_its_own(client, admin, app):
     """The beta section's button opens a dialog like the release's: its own
     machines, and the beta's install file, bundles and repositories."""
-    from flatout.models import Release, utcnow
+    from flatout.models import Release, set_setting, utcnow
     with app.app_context():
+        set_setting("app_id", "org.example.Gnomish")
+        set_setting("beta_app_id", "org.example.Gnomish.Beta")
         for channel, app_id, version in (("stable", "org.example.Gnomish", "1.2.0"),
                                          ("beta", "org.example.Gnomish.Beta", "1.3.0-beta.1")):
             for arch in ("x86_64", "aarch64"):
@@ -578,10 +580,11 @@ def test_the_beta_dialog_can_have_settings_of_its_own(client, admin, app):
         stable, beta = page.split('id="install-modal-beta"', 1)
         return stable[stable.index('id="install-modal"'):], beta
 
-    # Only a beta: the release's dialog has nothing, the beta's everything.
+    # Only a beta: the release's dialog has nothing, the beta's everything,
+    # under the install dialog's title, since the install guide offers it.
     stable, beta = dialogs({"install": {"footer": "Release small print", "rpm_title": "Fedora"}})
     assert "has no release yet" in stable
-    assert "Install Gnomish beta</h2>" in beta and "Release small print" in beta and "Fedora" in beta
+    assert "Install Gnomish</h2>" in beta and "Release small print" in beta and "Fedora" in beta
 
     stable, beta = dialogs({"install_beta": {"own": True, "title": "Gnomish, early", "footer": "Beta small print",
                                              "rpm_title": "Fedora beta", "ref_method": False,
@@ -592,7 +595,7 @@ def test_the_beta_dialog_can_have_settings_of_its_own(client, admin, app):
 
     # Off again, the release's settings come back; the beta's are kept.
     stable, beta = dialogs({"install_beta": {"own": False}})
-    assert "Release small print" in beta and "Install Gnomish beta</h2>" in beta
+    assert "Release small print" in beta and "Install Gnomish</h2>" in beta
     assert client.get("/api/v1/site").get_json()["document"]["install_beta"]["footer"] == "Beta small print"
 
 
@@ -611,9 +614,9 @@ def token_of(client):
 
 def test_a_beta_of_appimages_and_installers_has_the_beta_dialog(client, admin, app):
     """An app shipped only as an AppImage and a Windows installer, with no
-    Flatpak, still gets the beta section and its dialog; while there is only
-    a beta, every Download button and /#install open the beta's dialog
-    instead of the release's empty one."""
+    Flatpak, still gets the beta's dialog; while there is only a beta, every
+    Download button and /#install open it instead of the release's empty
+    one, and the install guide stands in for the beta section."""
     from flatout.models import utcnow
     with app.app_context():
         db.session.add(Package(format="appimage", channel="beta", name="Gnomish-x86_64.AppImage",
@@ -628,7 +631,7 @@ def test_a_beta_of_appimages_and_installers_has_the_beta_dialog(client, admin, a
     assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
     page = client.get("/").get_data(as_text=True)
     stable, beta = page.split('id="install-modal-beta"', 1)
-    assert 'data-section="beta"' in stable and "Beta 1.3.0-beta.2</p>" in stable
+    assert 'data-section="beta"' not in stable and 'data-section="install"' in stable
     assert 'data-install-open="beta"' in stable and re.search(r"data-install-open(?!=)", stable) is None
     assert 'data-install-hashes=""' in stable and 'data-install-hashes="#install-beta #install"' in beta
     assert 'value="appimage"' in beta and 'value="windows"' in beta
@@ -641,7 +644,8 @@ def test_a_beta_of_appimages_and_installers_has_the_beta_dialog(client, admin, a
     page = client.get("/").get_data(as_text=True)
     assert 'id="install-modal-beta"' in page and "-beta.flatpakref\" download>" not in page
 
-    # Once there is a release, the buttons open the release's dialog again.
+    # Once there is a release, the buttons open the release's dialog again,
+    # and the beta section is back with the beta's own.
     with app.app_context():
         db.session.add(Package(format="appimage", channel="stable", name="Gnomish-x86_64.AppImage",
                                version="1.2.0", arch="x86_64", status="live",
@@ -649,4 +653,65 @@ def test_a_beta_of_appimages_and_installers_has_the_beta_dialog(client, admin, a
         db.session.commit()
     stable, beta = client.get("/").get_data(as_text=True).split('id="install-modal-beta"', 1)
     assert re.search(r"data-install-open(?!=)", stable) and 'data-install-hashes="#install"' in stable
+    assert 'data-section="beta"' in stable and "Beta 1.3.0-beta.2</p>" in stable
     assert 'data-install-hashes="#install-beta"' in beta
+
+
+def publish(client, path, patch):
+    resp = client.patch(path, json=patch, headers=h(token_of(client)))
+    assert resp.status_code == 200, resp.get_json()
+    assert client.post("/api/v1/site/publish", json={}, headers=h(token_of(client))).status_code == 200
+
+
+def test_an_app_that_starts_as_a_beta_needs_no_beta_section(client, admin, app):
+    """Until the first release the install guide offers the beta, with its
+    note, whether or not a beta section is on the page; the first release
+    takes over with nothing edited."""
+    from flatout.models import utcnow
+
+    def add(channel, version):
+        with app.app_context():
+            db.session.add(Package(format="appimage", channel=channel, name="Gnomish-x86_64.AppImage",
+                                   version=version, arch="x86_64", status="live",
+                                   path=f"files/Gnomish-{version}-x86_64.AppImage", published_at=utcnow()))
+            db.session.commit()
+
+    add("beta", "1.0.0-beta.3")
+    publish(client, "/api/v1/site/sections/install", {"beta_note": "Gnomish is in **beta**."})
+    for enabled in (True, False):
+        publish(client, "/api/v1/site/sections/beta", {"enabled": enabled})
+        page = client.get("/").get_data(as_text=True)
+        assert 'data-section="beta"' not in page and "Gnomish is in <strong>beta</strong>." in page
+        stable, beta = page.split('id="install-modal-beta"', 1)
+        assert 'data-install-open="beta"' in stable and 'data-install-hashes="#install-beta #install"' in beta
+        assert "http://localhost/download/beta/Gnomish-x86_64.AppImage" in beta
+
+    # With no install guide on the page, the beta section is how to get it.
+    publish(client, "/api/v1/site/sections/beta", {"enabled": True})
+    publish(client, "/api/v1/site/sections/install", {"enabled": False})
+    assert 'data-section="beta"' in client.get("/").get_data(as_text=True)
+    publish(client, "/api/v1/site/sections/install", {"enabled": True})
+
+    add("stable", "1.0.0")
+    page = client.get("/").get_data(as_text=True)
+    assert "Gnomish is in" not in page and 'data-section="beta"' in page
+    assert 'id="install-modal-beta"' in page and 'data-install-hashes="#install"' in page
+
+
+def test_the_beta_section_can_hide_once_the_release_catches_up(client, admin, app):
+    from flatout.models import utcnow
+
+    def add(fmt, channel, version):
+        with app.app_context():
+            db.session.add(Package(format=fmt, channel=channel, name="gnomish", version=version, evr=version + "-1",
+                                   arch="x86_64", status="live", path=f"rpm/{channel}/packages/gnomish-{version}.rpm",
+                                   published_at=utcnow()))
+            db.session.commit()
+
+    add("rpm", "stable", "1.0.2")
+    add("rpm", "beta", "1.0.2~beta.1")
+    assert 'data-section="beta"' in client.get("/").get_data(as_text=True)   # off: as before
+    publish(client, "/api/v1/site/sections/beta", {"hide_after_release": True})
+    assert 'data-section="beta"' not in client.get("/").get_data(as_text=True)
+    add("rpm", "beta", "1.1.0~beta.1")
+    assert 'data-section="beta"' in client.get("/").get_data(as_text=True)

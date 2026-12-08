@@ -186,10 +186,14 @@
   {% with channel = 'stable' %}{% include "site/install_dialog.html" %}{% endwith %}
   {#- The beta section's own chooser, while the section is on the page (it is
       only while a beta exists) with its chooser switched on, or with no
-      Flatpak beta to download instead (Renderer.beta_dialog). #}
+      Flatpak beta to download instead (Renderer.beta_dialog). While there is
+      only a beta, the install guide's buttons open the beta's dialog whether
+      or not a beta section is on the page (Renderer.install_channel). #}
   {%- set beta_sec = s.beta_dialog() %}
   {%- if beta_sec %}
   {% with channel = 'beta', title = beta_sec.title, icon = beta_sec.icon %}{% include "site/install_dialog.html" %}{% endwith %}
+  {%- elif s.install_channel() == 'beta' %}
+  {% with channel = 'beta', title = '', icon = '' %}{% include "site/install_dialog.html" %}{% endwith %}
   {%- endif %}
 
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot" tabindex="-1" hidden>

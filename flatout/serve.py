@@ -216,12 +216,21 @@ def _latest_zsync(name: str) -> Response:
     """The zsync file of the newest AppImage of a name and channel: what
     every copy installed from here asks for when it checks for updates. Its
     URL is made absolute, to the version it describes, so a client between
-    two releases gets the file its checksums are for."""
+    two releases gets the file its checksums are for. A beta's address gives
+    the release of the same name instead once that is newer, as the Sparkle
+    feeds do, so a beta moves on to the final release; a beta published
+    under a name of its own (App-Beta) stays with its betas."""
+    channel = "beta" if name.startswith("beta/") else "stable"
     pkg = packages.find_download(name)
+    if channel == "beta":
+        release = packages.find_download(name[len("beta/"):])
+        if release is not None and release.format == "appimage" and packages.zsync_path(release) and (
+                pkg is None or releases.release_key(release.version) > releases.release_key(pkg.version)):
+            pkg = release
     zsync = packages.zsync_path(pkg) if pkg is not None else None
     if zsync is None:
         abort(404)
-    stats.count("pkgcheck", f"appimage-{pkg.channel}", client_address())
+    stats.count("pkgcheck", f"appimage-{channel}", client_address())
     url = f"{site.base_url()}/appimage/{pkg.id}/{Path(pkg.path).name}"
     resp = Response(appimage.with_url(zsync.read_bytes(), url), mimetype="application/x-zsync")
     resp.headers["Cache-Control"] = "no-store"

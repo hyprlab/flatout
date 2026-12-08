@@ -241,6 +241,34 @@ def test_a_promoted_appimage_updates_from_stable(client, csrf, admin, run_jobs, 
     assert again.status_code == 409
 
 
+def test_a_beta_appimage_moves_on_to_a_newer_release(client, csrf, admin, run_jobs, zsyncmake):
+    """A beta's update address gives the release of the same name once that
+    is newer, as the Sparkle feeds do; a newer beta takes it back, and a beta
+    under a name of its own stays with its betas."""
+    def sha(path):
+        return header(client.get(path).data)["SHA-1"]
+
+    upload(client, csrf, build(b"beta"), "App-1.0.0-beta.3-x86_64.AppImage", channel="beta")
+    upload(client, csrf, build(b"own"), "App-1.0.0-beta.3-x86_64.AppImage", channel="beta",
+           name="App-Beta-x86_64.AppImage")
+    run_jobs()
+    beta = client.get("/download/beta/App-x86_64.AppImage").data
+    assert sha("/download/beta/App-x86_64.AppImage.zsync") == hashlib.sha1(beta).hexdigest()
+
+    upload(client, csrf, build(b"final"), "App-1.0.0-x86_64.AppImage")
+    run_jobs()
+    final = client.get("/download/App-x86_64.AppImage").data
+    assert sha("/download/beta/App-x86_64.AppImage.zsync") == hashlib.sha1(final).hexdigest()
+    own = client.get("/download/beta/App-Beta-x86_64.AppImage").data
+    assert sha("/download/beta/App-Beta-x86_64.AppImage.zsync") == hashlib.sha1(own).hexdigest()
+
+    upload(client, csrf, build(b"next"), "App-1.1.0-beta.1-x86_64.AppImage", channel="beta")
+    run_jobs()
+    nxt = client.get("/download/beta/App-x86_64.AppImage").data
+    assert sha("/download/beta/App-x86_64.AppImage.zsync") == hashlib.sha1(nxt).hexdigest()
+    assert sha("/download/App-x86_64.AppImage.zsync") == hashlib.sha1(final).hexdigest()
+
+
 def test_a_signed_appimage_is_left_as_it_is(client, csrf, admin, run_jobs, zsyncmake):
     original = build(update_info=b"zsync|https://elsewhere.example/App.AppImage.zsync", signed=True)
     upload(client, csrf, original, "App-1.0.0-x86_64.AppImage")

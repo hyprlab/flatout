@@ -2482,3 +2482,12 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   .projects__sheet, .projects.is-open .projects__sheet, .projects__grid > li, .projects.is-open .projects__grid > li,
   .projects__chevron, .projects__glyph rect { transition: none; }
 }
+
+/* The install guide's note while it offers the only build there is, a beta. */
+.install__beta-note {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  max-width: 560px;
+  margin: -8px auto 28px;
+  text-align: center;
+}

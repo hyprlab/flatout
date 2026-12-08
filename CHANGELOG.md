@@ -6,6 +6,13 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- While an app has a beta but no release yet, the install guide's download button offers the beta, whether or not a Beta channel section is on the page, with an optional note under its introduction. Once the first release is out, it offers that instead with nothing to change, and the Beta channel section steps aside until then.
+- The Beta channel section can hide itself while the newest release is as new as the newest beta (Hide once the release catches up), and comes back with the next beta.
+
+### Changed
+- An installed beta AppImage moves on to the release of the same name once that is newer than the newest beta, as Mac and Windows betas already do.
+
 ## [2.22.0] — 2026-12-07
 
 ### Added
