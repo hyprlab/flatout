@@ -213,6 +213,7 @@ def link_item():
 # The footer's button that opens into a panel of the maker's other projects,
 # each with its icon, name and a line about it, opening in a new tab.
 PROJECT_LAYOUTS = [("stacked", "Icon above the name"), ("beside", "Icon beside the name")]
+PROJECT_SOURCES = [("manual", "Listed here"), ("hub", "From Flatout Hub")]
 
 PROJECTS = group("Other projects", {
     "label": text("Button label", "More projects", max=40,
@@ -221,6 +222,9 @@ PROJECTS = group("Other projects", {
                      help="Beside puts each name and description to the right of its icon, in up to two "
                           "columns; above centers them under it, in up to three. Phones list them one to a "
                           "row with the words beside the icon either way."),
+    "source": select("Source", PROJECT_SOURCES, "manual",
+                     help="From Flatout Hub lists the apps of the Hub set under Settings > Flatout Hub, "
+                          "less this one, and keeps the list up to date. The list below is then not shown."),
     "items": items("Projects", group("Project", {
         "icon": image("Icon", help="Square, at least 96 px. SVG or PNG. Without one, the name's first letter."),
         "name": text("Name", max=60),
@@ -246,6 +250,16 @@ def add_footer_projects(doc: dict) -> bool:
     if not isinstance(footer, dict) or "projects" in footer:
         return False
     footer["projects"] = PROJECTS.default_value()
+    return True
+
+
+def add_projects_source(doc: dict) -> bool:
+    """Give a document made before the footer's projects could come from a
+    Flatout Hub the list kept by hand. False when it says already."""
+    projects = (doc.get("footer") or {}).get("projects") if isinstance(doc, dict) else None
+    if not isinstance(projects, dict) or "source" in projects:
+        return False
+    projects["source"] = "manual"
     return True
 
 

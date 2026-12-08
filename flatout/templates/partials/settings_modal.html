@@ -7,6 +7,7 @@
 ] + ([
   ('admin', 'Accounts', 'Instance', '<path d="M12 22s8-4 8-10V5.5L12 2.5 4 5.5V12c0 6 8 10 8 10Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
   ('security', 'Security', 'Instance', '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5"/>'),
+  ('hub', 'Flatout Hub', 'Instance', '<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5.5" r="2"/><circle cx="19" cy="5.5" r="2"/><circle cx="12" cy="20" r="2"/><path d="m6.5 7 3.6 3.3M17.5 7l-3.6 3.3M12 14.6V18"/>'),
   ('backup', 'Backup', 'Instance', '<rect x="3.5" y="4" width="17" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/>'),
 ] if current_user.is_admin else []) %}
 {% set about_icon = '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>' %}
@@ -180,6 +181,29 @@
 
       <p class="hint ts-recovery">Locked out of sign-in anyway? On the server,
         <code>docker exec {{ app_package }} flask turnstile off</code> turns it off.</p>
+    </section>
+
+    <section class="settings-pane" data-pane="hub" id="settings-hub" role="tabpanel" aria-labelledby="settings-tab-hub" tabindex="0">
+      <p class="setting-label">Flatout Hub</p>
+      <p class="hint">A Flatout Hub lists a developer's apps on one homepage and reads each
+        one's card from its Flatout (<code>/api/v1/public/app</code>). With its address here,
+        publishing the site or a build tells the Hub to read this app again, and the footer's
+        other projects can come from the Hub: under Content &gt; Footer &gt; Other projects,
+        choose <strong>From Flatout Hub</strong>.</p>
+
+      <form id="hub-form" class="stack hub-form" autocomplete="off">
+        <label class="field">
+          <span class="field-label">Hub address</span>
+          <input id="hub-url" type="url" spellcheck="false" maxlength="500" placeholder="https://hub.example.org">
+        </label>
+        <p class="hint">Leave empty to stop. Nothing is sent or read while it is empty.</p>
+        <p class="form-error" id="hub-error" hidden></p>
+        <div class="ts-actions">
+          <button class="btn btn--primary" type="submit" id="hub-save">
+            <span class="btn-label">Save</span><span class="btn-busy" hidden>Saving…</span></button>
+        </div>
+        <p class="hint" id="hub-state" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
     <section class="settings-pane" data-pane="backup" id="settings-backup" role="tabpanel" aria-labelledby="settings-tab-backup" tabindex="0">

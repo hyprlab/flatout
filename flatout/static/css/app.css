@@ -545,6 +545,9 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
 
 /* Security: Turnstile */
 .ts-status { display: flex; align-items: center; gap: 10px; margin: 14px 0 18px; }
+
+/* Flatout Hub */
+.hub-form { margin-top: 18px; }
 .ts-challenge { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .ts-challenge[hidden] { display: none; }
 #ts-widget { min-height: 65px; }

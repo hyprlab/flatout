@@ -113,6 +113,13 @@ def needs(scope: str):
     return wrap
 
 
+def public(view):
+    """An endpoint anyone may call, signed in or not: it answers only what
+    the public site shows already."""
+    view.api_public = True
+    return view
+
+
 def body() -> dict:
     data = request.get_json(silent=True)
     if data is None:
@@ -201,8 +208,10 @@ def site_patch():
 @bp.route("/site/publish", methods=["POST"])
 @needs("site")
 def site_publish():
+    from . import hub
     note = str(body().get("note") or "")
     doc = site.publish(g.actor, note)
+    hub.ping()
     return _site_response("live", doc)
 
 
@@ -232,7 +241,12 @@ def site_status_set():
     pages = data.get("pages")
     if pages is not None and not isinstance(pages, dict):
         raise ApiError(400, "pages must be an object.")
-    return jsonify(site.set_status(data.get("status"), pages))
+    from . import hub
+    before = site.status()
+    out = site.set_status(data.get("status"), pages)
+    if out["status"] != before:
+        hub.ping()
+    return jsonify(out)
 
 
 @bp.route("/site/discard", methods=["POST"])
@@ -1541,6 +1555,64 @@ def stats_get():
     from . import stats
     days = min(max(request.args.get("days", 30, type=int), 7), 365)
     return jsonify(stats.snapshot(days))
+
+
+# ———————————————————————————— Flatout Hub ————————————————————————————
+
+@bp.route("/public/app")
+@public
+def public_app():
+    """This app's card, for a Flatout Hub or anything else that lists it.
+
+    Public: no token, no session, any origin. Built from the live site and
+    the repository, never the draft: the name, tagline, icon and other
+    images, the theme's colors and fonts, links, the source repository, the
+    newest version of each channel and the six most recent, the formats with
+    a live build, the first feature cards and the published pages, every
+    address absolute. While the site is unpublished or off, only the name,
+    icon, address and status."""
+    from . import hub
+    resp = jsonify(hub.card())
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Cache-Control"] = "public, max-age=300"
+    return resp
+
+
+@bp.route("/hub")
+@needs("read")
+def hub_get():
+    """The Flatout Hub this site reports to, and the projects last read from it.
+
+    hub_url is empty when there is none. projects_fetched_at is when the
+    projects were last read; error says why the last try failed, if it did."""
+    from . import hub
+    return jsonify(hub.state())
+
+
+@bp.route("/hub", methods=["PATCH"])
+@needs("site")
+def hub_set():
+    """{"hub_url": "https://hub.example.org"} sets the Hub, "" removes it.
+
+    With a Hub, publishing the site or a build tells it to read this app's
+    card again, and the footer can list the Hub's projects. Saving reads the
+    projects again at once. An admin only: Flatout sends requests to the
+    address."""
+    from . import hub
+    if not g.api_user.is_admin:
+        raise ApiError(403, "Only an admin can set the Flatout Hub.")
+    data = body()
+    unknown = set(data) - {"hub_url"}
+    if unknown:
+        raise ApiError(400, f"Not a field here: {', '.join(sorted(unknown))}.")
+    if "hub_url" in data:
+        value = str(data["hub_url"] or "").strip().rstrip("/")
+        if value and not hub.URL_RE.match(value):
+            raise ApiError(400, "hub_url must be an http(s) address, such as https://hub.example.org.")
+        if len(value) > 500:
+            raise ApiError(400, "hub_url can be 500 characters at most.")
+        hub.set_hub_url(value)
+    return jsonify(hub.state())
 
 
 # ———————————————————————————— The description ————————————————————————————

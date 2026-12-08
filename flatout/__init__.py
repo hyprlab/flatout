@@ -553,6 +553,19 @@ def _migrate(app: Flask) -> None:
                     app.logger.info("migrated: release %d moves installs to %s", rel.id, rel.rebase_to)
             db.session.commit()
 
+    # The footer's other projects can come from a Flatout Hub (2.27.0). A
+    # site made before keeps the list kept by hand; one that says is left alone.
+    from .site_schema import add_projects_source
+    for name in ("live", "draft"):
+        row = db.session.get(SiteDocument, name)
+        if row is None:
+            continue
+        doc = json.loads(row.data)
+        if add_projects_source(doc):
+            row.data = json.dumps(doc)
+            db.session.commit()
+            app.logger.info("migrated: the %s site's other projects are the ones listed by hand", name)
+
 
 def _start_worker(app: Flask) -> None:
     """Background thread for periodic work (worker.py).

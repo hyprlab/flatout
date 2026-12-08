@@ -34,10 +34,18 @@ def run_once(app: Flask) -> None:
 
 def _work() -> int:
     """Forget the daily visitor hashes once they are old enough not to
-    matter for any count, and drop uploads sent in pieces that nobody
-    finished within a day. Returns how many things were removed, for the log."""
+    matter for any count, drop uploads sent in pieces that nobody finished
+    within a day, and read a Flatout Hub's projects again if they are due.
+    Returns how many things were removed, for the log."""
     from pathlib import Path
     from flask import current_app
     from . import chunks, stats
+    from . import hub
     data = Path(current_app.config["DATA_DIR"])
-    return stats.prune() + chunks.prune(data / "uploads") + chunks.prune(data / "restore")
+    removed = stats.prune() + chunks.prune(data / "uploads") + chunks.prune(data / "restore")
+    # The Flatout Hub's projects, for the footer: read again when 15 minutes old.
+    try:
+        hub.refresh()
+    except Exception:
+        log.exception("Flatout Hub projects refresh failed")
+    return removed

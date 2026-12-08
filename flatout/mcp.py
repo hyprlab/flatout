@@ -119,6 +119,12 @@ TOOLS = {
                                         "\"off\": {\"title\", \"message\", \"redirect\" (https address or empty), "
                                         "\"install_note\"}}"}}),
                         "PATCH", "/site/status", "*", False, False),
+    "get_hub": ("The Flatout Hub this site reports to, and the projects last read from it for the footer.",
+                _obj({}), "GET", "/hub", None, True, False),
+    "set_hub": ("Set the Flatout Hub's address (https://…), or \"\" to remove it. With one, publishing tells the "
+                "Hub to read this app again, and the footer's projects can come from it "
+                "(footer.projects.source = \"hub\").",
+                _obj({"hub_url": S}, ["hub_url"]), "PATCH", "/hub", "*", False, False),
     "publish_site": ("Make the draft live.", _obj({"note": {"type": "string", "description": "What changed, for the history"}}),
                      "POST", "/site/publish", "*", False, False),
     "discard_draft": ("Throw away the draft's changes and go back to the live version.", _obj({}),

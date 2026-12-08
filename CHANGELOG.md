@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- A public app card at `/api/v1/public/app`: the app's name, tagline, images, theme colors, links, source repository, newest versions, recent release notes, formats, feature cards and pages, from the live site, for a Flatout Hub or anything else that lists the app.
+- Settings > Flatout Hub: with a Hub's address, publishing the site or a build tells the Hub to read the app again, and the footer's Other projects can list the Hub's apps (From Flatout Hub), kept up to date.
+
 ### Fixed
 - Content > Cookie notice can be changed on a site last saved before 2.24.0. Its switch and fields did nothing there.
 

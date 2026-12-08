@@ -121,6 +121,8 @@ def run_all_queued(app: Flask) -> None:
             run_job(job)
 
 
+# Jobs that change what is live: a Flatout Hub is told when one finishes.
+CHANGES_LIVE = {"import", "promote", "rollback", "end", "withdraw", "package", "package-promote", "package-withdraw"}
 LOG_LINES_KEPT = 400   # a chatty job stores its newest lines, the rest is in the server's log
 
 
@@ -161,6 +163,13 @@ def run_job(job: Job) -> None:
     job.log = (job.log + "\n" if job.log else "") + "\n".join(lines)
     job.finished_at = utcnow()
     db.session.commit()
+    if job.status == "done" and job.kind in CHANGES_LIVE:
+        from . import hub
+        try:
+            base = json.loads(job.payload or "{}").get("base")
+        except ValueError:
+            base = None
+        hub.ping(base)
 
 
 def _package_failed(pkg: Package | None, message: str) -> None:

@@ -86,13 +86,15 @@ Everything on the homepage is set in the admin; there is no template to edit.
   button that opens into a panel of them when a mouse rests on it or when
   it is tapped; each opens in a new tab. Its layout puts each name and
   description under its icon or beside it; phones list them one to a row,
-  beside their icons. The footer's **Made by** line credits the maker: a
-  logo picture (with one for dark mode), or their **Icon** and name, the name
-  written in the headings' font and the text color, so it suits both modes.
-  Its **Homepage link** puts a link with a label and
-  an icon in the panel's lower left corner, such as `hyprlab.co` with the
+  beside their icons. Set to **From Flatout Hub**, it lists the apps of the
+  Hub set under Settings > Flatout Hub instead, less this one (see
+  [Flatout Hub](#flatout-hub)). Its **Homepage link** puts a link with a label
+  and an icon in the panel's lower left corner, such as `hyprlab.co` with the
   maker's mark, leading to the homepage that lists all of their projects
-  (lower right when the panel opens rightward); an empty label hides it.
+  (lower right when the panel opens rightward); an empty label hides it. The
+  footer's **Made by** line credits the maker: a logo picture (with one for
+  dark mode), or their **Icon** and name, the name written in the headings'
+  font and the text color, so it suits both modes.
 - **Design** sets every color, for light and dark separately: the switch at
   the top of Colors picks the mode being edited, and the preview follows it.
   Secondary buttons have a background, text and border color, an opacity
@@ -792,6 +794,55 @@ claude mcp add --transport http flatout https://app.example.org/mcp \
 
 An agent's changes go to the draft like anyone's; it publishes only with a
 token that has the site scope and when it calls `publish_site`.
+
+### Flatout Hub
+
+A Flatout Hub lists a developer's apps on one homepage, each read from its own
+Flatout. What it reads is the app card, `GET /api/v1/public/app`: public, with
+no token, open to any origin and cached for five minutes. It comes from the
+live site and the repository, never the draft, with every address absolute:
+
+| Field | What it holds |
+| --- | --- |
+| `flatout` | This Flatout's version |
+| `status` | `live`, `maintenance`, `unpublished` or `off` |
+| `url`, `name` | The site's address and the app's name |
+| `tagline`, `description` | The footer's tagline (else the search description), and the search description, as plain text |
+| `headline`, `subtitle` | The first hero's headline and subheading, as plain text |
+| `icon`, `wordmark`, `wordmark_dark`, `screenshot`, `screenshot_dark`, `social_image` | Image addresses, or null; the icon is null while it is the placeholder |
+| `theme` | `light` and `dark`, each the theme's colors by name; `font_heading` and `font_body` |
+| `links` | The header's links and icon links, then the footer's, each with `label`, `url` and `icon` |
+| `source_url` | The GitHub, GitLab or Codeberg repository: the app's source code link, else the first such address among the links and the hero's buttons |
+| `releases` | `stable` and `beta`: the newest `version` in any format and its `published_at`, or null |
+| `recent` | The six most recently published versions on either channel, with `channel`, `published_at` and `notes_md` |
+| `formats` | The formats with a live build: `flatpak`, `appimage`, `deb`, `rpm`, `macos`, `windows`, `files` |
+| `features` | The first feature cards section's cards, up to 12: `title`, `body_md`, `icon`, `color` |
+| `pages` | Every published page's `title` and `url` |
+| `updated_at` | When the site was last published |
+
+Text is plain unless its name ends in `_md`, which is Markdown; placeholders
+such as `{app_name}` are filled. While the site is unpublished or off, only
+`flatout`, `status`, `url`, `name` and `icon` are filled, and the rest is null
+or empty.
+
+To report to a Hub, set its address under Settings > Flatout Hub, or with
+`PATCH /api/v1/hub` and `{"hub_url": "https://hub.example.org"}` (an admin
+only; `""` removes it). Then:
+
+- Publishing the site, changing its status, and every job that changes what
+  is live (a release, a package, a promotion, a rollback, a withdrawal) send
+  `POST <hub>/api/v1/hooks/flatout` with `{"url": "<this site>"}`, so the Hub
+  reads the card again. It is sent in the background with a five-second
+  timeout; a Hub that is down changes nothing here, and the failure is only
+  logged.
+- The footer's Other projects can list the Hub's apps (Footer > Other
+  projects > Source: From Flatout Hub). Flatout reads
+  `GET <hub>/api/v1/public/projects` when the address is saved, then at most
+  every 15 minutes, and keeps the last list if the Hub can't be reached.
+
+`GET /api/v1/hub` answers with `hub_url`, the `projects` last read,
+`projects_fetched_at`, and the last try's `error`, if it failed. The Hub may
+be on the local network. With no Hub set, nothing is sent or read.
 
 ## Install numbers
 

@@ -791,6 +791,58 @@
     });
   }
 
+  /* ————— Flatout Hub ————— */
+  // The Hub's address, and when its projects were last read. Saving reads
+  // them again in the background, so the pane looks once more a moment later.
+  var hubForm = document.getElementById("hub-form");
+  if (hubForm) {
+    var hubTimer = null;
+    var hubInput = document.getElementById("hub-url");
+    var drawHub = function (data) {
+      if (document.activeElement !== hubInput) hubInput.value = data.hub_url || "";
+      var state = document.getElementById("hub-state");
+      var when = function (iso) {
+        return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+      };
+      var count = (data.projects || []).length;
+      var parts = [];
+      if (!data.hub_url) parts.push("No Hub is set.");
+      else if (data.projects_fetched_at) {
+        parts.push(count + (count === 1 ? " project" : " projects") + " read from the Hub " + when(data.projects_fetched_at) + ".");
+      } else if (!data.error) parts.push("The Hub's projects haven't been read yet.");
+      if (data.hub_url && data.error) parts.push("The last try failed: " + data.error);
+      state.textContent = parts.join(" ");
+    };
+    var loadHub = function () {
+      get("/api/v1/hub").then(drawHub).catch(toastError);
+    };
+    settingsModal.addEventListener("settings:pane", function (e) {
+      if (e.detail === "hub") loadHub();
+    });
+    settingsModal.addEventListener("close", function () { clearTimeout(hubTimer); });
+    hubForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById("hub-error");
+      var btn = document.getElementById("hub-save");
+      errEl.hidden = true;
+      setBusy(btn, true);
+      request("/api/v1/hub", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-CSRF": CSRF },
+        body: JSON.stringify({ hub_url: hubInput.value.trim() })
+      }).then(function (data) {
+        setBusy(btn, false);
+        drawHub(data);
+        clearTimeout(hubTimer);
+        if (data.hub_url) hubTimer = setTimeout(loadHub, 2500);
+      }).catch(function (err) {
+        setBusy(btn, false);
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      });
+    });
+  }
+
   window.Flatout = {
     api: api, get: get, request: request, setBusy: setBusy, toast: toast,
     toastError: toastError, reloadWith: reloadWith, openDialog: openDialog,

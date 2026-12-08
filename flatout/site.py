@@ -429,7 +429,11 @@ class Renderer:
 
     def projects(self) -> list[dict]:
         """The footer's other projects that have a name and a safe link,
-        with the link filled."""
+        with the link filled; or the Flatout Hub's, when the footer takes
+        them from there (hub.py)."""
+        if self.doc["footer"].get("projects", {}).get("source") == "hub":
+            from . import hub
+            return hub.projects(self.base)
         out = []
         for p in self.doc["footer"].get("projects", {}).get("items", []):
             href = self.link(p.get("url", ""))

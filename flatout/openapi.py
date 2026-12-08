@@ -67,6 +67,54 @@ def document_schema() -> dict:
     return doc
 
 
+def _nullable(kind: str, description: str, **more) -> dict:
+    return {"type": [kind, "null"], "description": description, **more}
+
+
+_URL = {"type": ["string", "null"], "format": "uri"}
+_DATE = {"type": ["string", "null"], "format": "date-time"}
+_VERSION = {"type": ["object", "null"], "properties": {"version": {"type": "string"}, "published_at": _DATE}}
+
+#: GET /public/app, the card a Flatout Hub reads (hub.card).
+APP_CARD = {
+    "type": "object",
+    "description": "This app as a Flatout Hub lists it, from the live site and the repository. Every address is "
+                   "absolute; what is missing is null or empty. While the site is unpublished or off, only "
+                   "flatout, status, url, name and icon are filled.",
+    "properties": {
+        "flatout": {"type": "string", "description": "This Flatout's version"},
+        "status": {"type": "string", "enum": ["live", "maintenance", "unpublished", "off"]},
+        "url": {"type": "string", "format": "uri", "description": "The site's address"},
+        "name": {"type": "string"},
+        "tagline": _nullable("string", "The footer's tagline, else the description; plain text"),
+        "description": _nullable("string", "The search description; plain text"),
+        "headline": _nullable("string", "The hero's headline; plain text"),
+        "subtitle": _nullable("string", "The hero's subheading; plain text"),
+        "icon": {**_URL, "description": "The app icon, or null for the placeholder"},
+        "wordmark": _URL, "wordmark_dark": _URL, "screenshot": _URL, "screenshot_dark": _URL, "social_image": _URL,
+        "theme": _nullable("object", "light and dark: the theme's colors by name, as #rrggbb; font_heading and "
+                                     "font_body: a built-in font's name or a font file's address"),
+        "links": {"type": "array", "items": {"type": "object", "properties": {
+            "label": {"type": ["string", "null"]}, "url": {"type": "string", "format": "uri"},
+            "icon": {"type": ["string", "null"], "description": "A built-in icon's name or an image's address"}}}},
+        "source_url": {**_URL, "description": "The GitHub, GitLab or Codeberg repository"},
+        "releases": {"type": "object", "properties": {"stable": _VERSION, "beta": _VERSION}},
+        "recent": {"type": "array", "maxItems": 6, "items": {"type": "object", "properties": {
+            "version": {"type": "string"}, "channel": {"type": "string", "enum": ["stable", "beta"]},
+            "published_at": {"type": "string", "format": "date-time"},
+            "notes_md": {"type": ["string", "null"], "format": "markdown"}}}},
+        "formats": {"type": "array", "items": {"type": "string", "enum": [
+            "flatpak", "appimage", "deb", "rpm", "macos", "windows", "files"]}},
+        "features": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
+            "title": {"type": ["string", "null"]}, "body_md": {"type": ["string", "null"], "format": "markdown"},
+            "icon": {"type": ["string", "null"]}, "color": {"type": ["string", "null"]}}}},
+        "pages": {"type": "array", "items": {"type": "object", "properties": {
+            "title": {"type": "string"}, "url": {"type": "string", "format": "uri"}}}},
+        "updated_at": {**_DATE, "description": "When the site was last published"},
+    },
+}
+
+
 def spec() -> dict:
     from .site import base_url
     paths: dict = {}
@@ -87,7 +135,13 @@ def spec() -> dict:
             }
             if description:
                 op["description"] = " ".join(description.split())
-            if scope:
+            if getattr(view, "api_public", False):
+                op["security"] = []
+                op["responses"].pop("401")
+                if rule.endpoint == "api.public_app":
+                    op["responses"]["200"] = {"description": "OK", "content": {
+                        "application/json": {"schema": {"$ref": "#/components/schemas/AppCard"}}}}
+            elif scope:
                 op["x-scope"] = scope
                 op["security"] = [{"token": []}]
             else:
@@ -142,6 +196,6 @@ def spec() -> dict:
         "paths": {p.removeprefix("/api/v1") or "/": ops for p, ops in sorted(paths.items())},
         "components": {
             "securitySchemes": {"token": {"type": "http", "scheme": "bearer"}},
-            "schemas": {"SiteDocument": document_schema()},
+            "schemas": {"SiteDocument": document_schema(), "AppCard": APP_CARD},
         },
     }

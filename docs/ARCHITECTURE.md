@@ -38,6 +38,7 @@ flatout/
   api.py           the JSON API under /api/v1, and its tokens
   openapi.py       the API's OpenAPI description, built from the code
   mcp.py           the MCP server at /mcp, a wrapper over the API
+  hub.py           Flatout Hub: the public app card, the ping, the Hub's projects
   admin.py         the admin pages
   auth.py          sign in, sign up, sign out, Turnstile, the sign-in throttle
   setup.py         the first-run wizard
