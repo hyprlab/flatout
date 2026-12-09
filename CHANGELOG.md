@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+- Content > Cookie notice can be changed on a site last saved before 2.24.0. Its switch and fields did nothing there.
+
 ## [2.26.0] — 2026-12-09
 
 ### Added

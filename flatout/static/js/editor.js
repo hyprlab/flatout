@@ -1372,6 +1372,8 @@
       title = g ? g[1] : v.key;
       fields = S.document.fields[v.key].fields;
       path = [v.key];
+      // A site saved before this part existed starts it from its defaults.
+      if (E.doc[v.key] == null) E.doc[v.key] = defaultFor(S.document.fields[v.key]);
     } else if (v.kind === "section") {
       var idx = E.doc.sections.indexOf(v.obj);
       title = S.section_types[v.obj.type].label;
