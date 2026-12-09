@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.25.0] — 2026-12-09
+
 ### Added
 - The footer's Made by line can show the maker's icon beside their name, written in the headings' font and colored for light or dark mode, instead of a logo picture.
 
