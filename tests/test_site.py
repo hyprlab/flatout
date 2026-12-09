@@ -321,3 +321,21 @@ def test_the_cookie_notice(client, csrf, admin):
     client.patch("/api/v1/site", json={"cookies": {"message": "Something new."}}, headers=h(csrf))
     assert re.search(r'data-consent-key="(\w+)"', client.get("/admin/preview").data.decode()).group(1) != key
     assert client.patch("/api/v1/site", json={"cookies": {"position": "top"}}, headers=h(csrf)).status_code == 422
+
+
+def test_the_projects_panel_links_to_the_developers_homepage(client, csrf, admin):
+    client.patch("/api/v1/site", json={"footer": {"projects": {"items": [
+        {"name": "Cargo", "url": "https://cargo.example.org"}]}}}, headers=h(csrf))
+    assert "projects__home" not in client.get("/admin/preview").data.decode()
+    client.patch("/api/v1/site", json={"footer": {"projects": {"home": {
+        "label": "hyprlab.co", "url": "https://hyprlab.co", "icon": "https://example.org/mark.png"}}}},
+        headers=h(csrf))
+    footer = client.get("/admin/preview").data.decode().split("<footer")[1]
+    panel = footer.split('class="projects__sheet"')[1].split("</div>")[0]
+    assert '<a class="projects__home" href="https://hyprlab.co" target="_blank" rel="noopener">' in panel
+    assert 'src="https://example.org/mark.png"' in panel and "<span>hyprlab.co</span>" in panel
+    assert 'class="projects projects--home" data-projects' in footer
+    assert client.patch("/api/v1/site", json={"footer": {"projects": {"home": {"url": "javascript:alert(1)"}}}},
+                        headers=h(csrf)).status_code == 422
+    client.patch("/api/v1/site", json={"footer": {"projects": {"home": {"label": ""}}}}, headers=h(csrf))
+    assert "projects__home" not in client.get("/admin/preview").data.decode()      # an empty label hides it

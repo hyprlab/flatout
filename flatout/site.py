@@ -437,6 +437,13 @@ class Renderer:
                 out.append({**p, "href": href})
         return out
 
+    def homepage_button(self) -> dict | None:
+        """The footer's link to the developer's homepage (footer.projects.home),
+        with its link filled; None when it has no label or no safe link."""
+        home = self.doc["footer"].get("projects", {}).get("home") or {}
+        href = self.link(home.get("url", ""))
+        return {**home, "href": href} if home.get("label") and href else None
+
     def docs_link(self, where: str) -> dict | None:
         from .docs import nav_link
         return nav_link(self, where)

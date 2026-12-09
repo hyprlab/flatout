@@ -227,6 +227,15 @@ PROJECTS = group("Other projects", {
         "description": text("Short description", max=120, help="One line under the name."),
         "url": url("Link", help="Opens in a new tab."),
     }), [], max=24, item_label="project", title_field="name"),
+    # A link to the developer's homepage, where every project is listed: in
+    # the corner of the panel's bottom row that the button leaves free.
+    "home": group("Homepage link", {
+        "label": text("Label", "", max=60,
+                      help="Such as hyprlab.co. A link in the panel's lower left corner to your homepage, where "
+                           "all your projects are. Leave it empty to hide it."),
+        "url": url("Link", help="Opens in a new tab."),
+        "icon": image("Icon", help="Your own mark, such as your homepage's icon. Square, SVG or PNG."),
+    }),
 })
 
 

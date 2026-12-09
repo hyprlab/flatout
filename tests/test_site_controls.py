@@ -193,7 +193,8 @@ def test_the_other_projects_can_sit_beside_their_icons(client, csrf, admin):
 def test_a_site_from_before_gets_an_empty_list_of_other_projects():
     doc = {"footer": {"tagline": "x"}}
     assert site_schema.add_footer_projects(doc)
-    assert doc["footer"]["projects"] == {"label": "More projects", "layout": "stacked", "items": []}
+    assert doc["footer"]["projects"] == {"label": "More projects", "layout": "stacked", "items": [],
+                                         "home": {"label": "", "url": "", "icon": ""}}
     assert not site_schema.add_footer_projects(doc)
 
 

@@ -468,6 +468,8 @@
       if (open) {
         box.style.setProperty("--tw", toggle.offsetWidth + "px");
         box.style.setProperty("--th", toggle.offsetHeight + "px");
+        var home = box.querySelector(".projects__home");
+        if (home) box.style.setProperty("--hw", home.offsetWidth + "px");
         // Within the footer's content box: it grows leftward when it fits
         // there, else rightward when it fits that way, else toward the
         // side with more room, and is never wider than that side.

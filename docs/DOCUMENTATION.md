@@ -86,7 +86,10 @@ Everything on the homepage is set in the admin; there is no template to edit.
   button that opens into a panel of them when a mouse rests on it or when
   it is tapped; each opens in a new tab. Its layout puts each name and
   description under its icon or beside it; phones list them one to a row,
-  beside their icons.
+  beside their icons. Its **Homepage link** puts a link with a label and
+  an icon in the panel's lower left corner, such as `hyprlab.co` with the
+  maker's mark, leading to the homepage that lists all of their projects
+  (lower right when the panel opens rightward); an empty label hides it.
 - **Design** sets every color, for light and dark separately: the switch at
   the top of Colors picks the mode being edited, and the preview follows it.
   Secondary buttons have a background, text and border color, an opacity

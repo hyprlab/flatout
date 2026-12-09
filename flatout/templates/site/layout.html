@@ -125,6 +125,7 @@
     {%- set made = doc.footer.made_by %}
     {%- set footer_buttons = doc.footer.buttons|selectattr('url')|list %}
     {%- set projects = s.projects() %}
+    {%- set home = s.homepage_button() %}
     {%- if made.name or made.logo or footer_buttons or projects %}
     <div class="container footer__coffee">
       <div class="footer__made">
@@ -143,7 +144,7 @@
       <div class="footer__corner">
         {%- if projects %}
         {%- set plabel = s.fill(doc.footer.projects.label) or 'More projects' %}
-        <div class="projects" data-projects>
+        <div class="projects{% if home %} projects--home{% endif %}" data-projects>
           <button class="projects__toggle" type="button" aria-expanded="false" aria-controls="footer-projects">
             <svg class="projects__glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx="1.6"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.6"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.6"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.6"/></svg>
             <span>{{ plabel }}</span>
@@ -169,6 +170,15 @@
                 </li>
                 {%- endfor %}
               </ul>
+              {#- The maker's homepage, where all their projects are: in the
+                  corner of the bottom row the button leaves free. #}
+              {%- if home %}
+              <a class="projects__home" href="{{ home.href }}" target="_blank" rel="noopener">
+                {%- if home.icon %}<img class="projects__home-icon" src="{{ home.icon }}" alt="" width="22" height="22">{% endif -%}
+                <span>{{ s.fill(home.label) }}</span>
+                <svg class="projects__home-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 10.5l5-5M6.5 5.5h4v4"/></svg>
+              </a>
+              {%- endif %}
             </div>
           </div>
         </div>
