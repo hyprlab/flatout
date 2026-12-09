@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.26.0] — 2026-12-09
+
 ### Added
 - Design > Code and command boxes: a border color for code boxes, and colors for the coloring of code blocks by language (comments, strings, numbers, keys and keywords), for light and dark.
 
