@@ -1219,7 +1219,9 @@ DOCUMENT = group("Site", {
             "label": text("Label", "Built by", max=40),
             "name": text("Name", "", max=80, help="Leave the name and logos empty to hide the line."),
             "url": url("Link"),
-            "logo": image("Logo"),
+            "icon": image("Icon", help="A small mark beside the name, such as the maker's icon. Without a logo, "
+                                       "the name is written out beside it in the headings' font."),
+            "logo": image("Logo", help="A wordmark picture shown instead of the icon and the name."),
             "logo_dark": image("Logo in dark mode"),
         }),
         "buttons": buttons("Buttons", [], max=6),

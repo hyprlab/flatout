@@ -130,14 +130,18 @@
     <div class="container footer__coffee">
       <div class="footer__made">
         {%- if made.name or made.logo %}
-        {%- if made.label %}<span>{{ s.fill(made.label) }}</span>{% endif %}
+        {#- The whole line is the link: "Built by", the mark and the name. #}
         <a href="{{ s.link(made.url) or '#' }}"{% if made.url %} target="_blank" rel="noopener"{% endif %}>
+          {%- if made.label %}<span class="footer__made-label">{{ s.fill(made.label) }}</span>{% endif %}
           {%- if made.logo %}
           <picture data-theme-swap>
             {% if made.logo_dark %}<source srcset="{{ made.logo_dark }}" media="(prefers-color-scheme: dark)">{% endif %}
             <img src="{{ made.logo }}" alt="{{ made.name }}" height="26">
           </picture>
-          {%- else %}{{ s.fill(made.name) }}{% endif -%}
+          {%- else %}
+          {%- if made.icon %}<img class="footer__made-icon" src="{{ made.icon }}" alt="" width="24" height="24">{% endif -%}
+          <span class="footer__made-name">{{ s.fill(made.name) }}</span>
+          {%- endif -%}
         </a>
         {%- endif %}
       </div>

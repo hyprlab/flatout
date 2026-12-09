@@ -784,6 +784,21 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
    footer <picture> swaps in the white-text version Hyprlab provides for dark. */
 .footer__made img { opacity: .9; transition: opacity .15s ease; }
 .footer__made a:hover img { opacity: 1; }
+/* Without a logo: the maker's icon and their name in the headings' font,
+   in the text color, so it suits light and dark alike. */
+.footer__made a { display: inline-flex; align-items: center; gap: 5px; }
+.footer__made-label { color: var(--ink-soft); margin-right: 1px; }
+.footer__made-label + picture { margin-left: 5px; }      /* a logo keeps its 10px */
+.footer__made a:hover { text-decoration: none; }
+.footer__made-icon { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.footer__made-name {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  font-size: 1.2rem;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
 
 /* The maker line and the Discord + coffee buttons share a row under the
    brand and links: "Made by" on the left, the buttons on the right. (They used to be

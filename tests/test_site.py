@@ -339,3 +339,18 @@ def test_the_projects_panel_links_to_the_developers_homepage(client, csrf, admin
                         headers=h(csrf)).status_code == 422
     client.patch("/api/v1/site", json={"footer": {"projects": {"home": {"label": ""}}}}, headers=h(csrf))
     assert "projects__home" not in client.get("/admin/preview").data.decode()      # an empty label hides it
+
+
+def test_the_maker_line_can_show_an_icon_and_the_name(client, csrf, admin):
+    client.patch("/api/v1/site", json={"footer": {"made_by": {
+        "name": "Hyprlab", "url": "https://hyprlab.co", "icon": "https://example.org/mark.png",
+        "logo": "", "logo_dark": ""}}}, headers=h(csrf))
+    made = client.get("/admin/preview").data.decode().split('class="footer__made"')[1].split("</div>")[0]
+    assert '<img class="footer__made-icon" src="https://example.org/mark.png" alt=""' in made
+    assert '<span class="footer__made-name">Hyprlab</span>' in made
+    link = made.split('<a href="https://hyprlab.co" target="_blank" rel="noopener">')[1].split("</a>")[0]
+    assert '<span class="footer__made-label">Built by</span>' in link and "footer__made-name" in link
+    client.patch("/api/v1/site", json={"footer": {"made_by": {"logo": "https://example.org/wordmark.png"}}},
+                 headers=h(csrf))
+    made = client.get("/admin/preview").data.decode().split('class="footer__made"')[1].split("</div>")[0]
+    assert "footer__made-icon" not in made and "wordmark.png" in made          # a logo replaces both
