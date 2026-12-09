@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- A cookie notice: a banner with Accept and Decline and a link to the privacy policy, across the bottom or in a corner, with a Cookie settings link in the footer to change the answer.
+
 ## [2.23.0] — 2026-12-08
 
 ### Added

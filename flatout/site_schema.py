@@ -1143,6 +1143,29 @@ DOCS = group("Documentation", {
 })
 
 
+# A banner asking visitors about cookies. Their answer stays in their
+# browser (localStorage "site-consent"), with a fingerprint of the message so
+# a changed message asks again; scripts that need consent read
+# <html data-consent> or listen for the "site:consent" event.
+COOKIE_NOTICE = group("Cookie notice", {
+    "show": boolean("Show a cookie notice", False,
+                    help="A banner on every page until a visitor answers it. Their answer is kept in their own "
+                         "browser, and they are asked again if the message changes."),
+    "message": markdown("Message", "This site keeps a few small things in your browser to work and to remember "
+                                   "your choices.", max=600,
+                        help="**Bold** and [links](https://…) work."),
+    "policy_label": text("Policy link", "Privacy policy", max=60, help="Leave it empty to hide the link."),
+    "policy_url": url("Policy address", "/privacy", help="Such as /privacy, a page of this site."),
+    "accept_label": text("Accept button", "Accept", max=40),
+    "decline_label": text("Decline button", "Decline", max=40,
+                          help="Leave it empty for a notice with the one button."),
+    "position": select("Where it shows", [("bar", "Across the bottom"), ("left", "Bottom left corner"),
+                                          ("right", "Bottom right corner")], "bar"),
+    "settings_label": text("Footer link", "Cookie settings", max=40,
+                           help="Lets a visitor change their answer later. Leave it empty to hide it."),
+})
+
+
 DOCUMENT = group("Site", {
     # The Flatpak app ID and the remote name are repository settings, not
     # part of the site: Repository > App, PATCH /api/v1/repo/settings.
@@ -1204,6 +1227,7 @@ DOCUMENT = group("Site", {
                             "title and icon. On, everything below sets it up instead."),
         **install_fields("Install the {app_name} beta"),
     }, folds=INSTALL_FOLDS),
+    "cookies": COOKIE_NOTICE,
     "not_found": group("Page not found", {
         "title": text("Title", "Page not found", max=120),
         "message": markdown("Message", "We couldn't find that page. It may have been moved or never existed.", max=600),

@@ -305,6 +305,7 @@
     ["install", "Install dialog", "The ways to install it offered"],
     ["install_beta", "Beta install dialog", "The beta's: the same as the release's, or its own"],
     ["seo", "Search and sharing", "Page title and description"],
+    ["cookies", "Cookie notice", "A banner asking visitors about cookies"],
     ["not_found", "Page not found", "What an address with nothing at it shows"]
   ];
 

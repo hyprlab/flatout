@@ -248,6 +248,18 @@ In a guide's text:
 The guides are part of the site document, so the API (`PATCH /api/v1/site`
 with a `docs` part) and the MCP server's `update_site` write them too.
 
+### Cookie notice
+
+**Content > Cookie notice** shows a banner on every page until a visitor
+answers it: a message, a link to the privacy policy (`/privacy` by default),
+**Accept** and **Decline** (an empty Decline label leaves one button), across
+the bottom of the page or in a bottom corner. The answer stays in the
+visitor's browser (local storage, `site-consent`), and a changed message or
+policy address asks again. The footer's **Cookie settings** link lets a
+visitor change it. The site sets no cookies for visitors of its own, so the
+notice gates nothing by itself; a script added later can read the answer
+from `<html data-consent="accepted">` or the `site:consent` event.
+
 ### Who sees the site
 
 Publishing puts the draft's changes live; the site status, under Site status
