@@ -2046,7 +2046,7 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   position: relative;
   background: var(--code-bg);
   color: var(--code-fg);
-  border: 1px solid color-mix(in srgb, var(--code-fg) 12%, transparent);
+  border: 1px solid var(--code-line, color-mix(in srgb, var(--code-fg) 12%, transparent));
   border-radius: calc(var(--radius) * .7);
   padding: 18px 20px;
   font-size: .88rem;
@@ -2067,11 +2067,12 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
 }
 .prose pre:hover .code-btn, .code-btn:focus-visible, .code-btn.is-copied { opacity: 1; }
 @media (hover: none) { .code-btn { opacity: 1; } }
-.tok-c { color: color-mix(in srgb, var(--code-fg) 55%, transparent); font-style: italic; }
-.tok-s { color: color-mix(in srgb, var(--c-green) 70%, var(--code-fg)); }
-.tok-k { color: color-mix(in srgb, var(--c-pink) 75%, var(--code-fg)); }
-.tok-n { color: color-mix(in srgb, var(--c-yellow) 70%, var(--code-fg)); }
-.tok-p { color: color-mix(in srgb, var(--c-blue) 70%, var(--code-fg)); }
+/* The coloring's colors: Design > Code and command boxes. */
+.tok-c { color: var(--tok-comment); font-style: italic; }
+.tok-s { color: var(--tok-string); }
+.tok-k { color: var(--tok-keyword); }
+.tok-n { color: var(--tok-number); }
+.tok-p { color: var(--tok-property); }
 
 /* Callouts: !!! note, !!! tip and !!! warning. */
 .prose blockquote.note, .prose blockquote.tip, .prose blockquote.warning {
@@ -2247,14 +2248,14 @@ a.status__powered:hover { color: var(--hero-ink); text-decoration: underline; te
   border-radius: var(--radius);
   background: var(--code-bg);
   color: var(--code-fg);
-  border: 1px solid color-mix(in srgb, var(--code-fg) 12%, transparent);
+  border: 1px solid var(--code-line, color-mix(in srgb, var(--code-fg) 12%, transparent));
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 .code-panel__bar {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid color-mix(in srgb, var(--code-fg) 12%, transparent);
+  border-bottom: 1px solid var(--code-line, color-mix(in srgb, var(--code-fg) 12%, transparent));
   font: 600 .82rem/1 ui-monospace, monospace;
   color: color-mix(in srgb, var(--code-fg) 70%, transparent);
 }

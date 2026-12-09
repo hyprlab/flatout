@@ -1783,7 +1783,8 @@
     ["Band", ["band", "band_text"]],
     ["Backgrounds", ["background", "background_alt", "hover", "chosen", "section_alt", "surface", "border", "card_hover"]],
     ["Text", ["text", "text_muted"]],
-    ["Command boxes", ["code", "code_text"]]
+    ["Code and command boxes", ["code", "code_text", "code_border", "code_comment", "code_string", "code_number",
+      "code_property", "code_keyword"]]
   ];
   function colorsControl(fields, path) {
     if (!E.colorMode) {

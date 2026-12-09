@@ -354,3 +354,25 @@ def test_the_maker_line_can_show_an_icon_and_the_name(client, csrf, admin):
                  headers=h(csrf))
     made = client.get("/admin/preview").data.decode().split('class="footer__made"')[1].split("</div>")[0]
     assert "footer__made-icon" not in made and "wordmark.png" in made          # a logo replaces both
+
+
+def test_code_boxes_take_their_colors_from_the_theme(client, csrf, admin):
+    page = client.get("/admin/preview").data.decode()
+    assert "--code-line: #3d334c" in page and "--tok-string: #69cfa4" in page      # the defaults
+    client.patch("/api/v1/site", json={"theme": {"light": {"code": "#ffffff", "code_text": "#111111",
+                                                           "code_border": "#dddddd", "code_keyword": "#aa00aa"}}},
+                 headers=h(csrf))
+    page = client.get("/admin/preview").data.decode()
+    assert "--code-bg: #ffffff" in page and "--code-fg: #111111" in page
+    assert "--code-line: #dddddd" in page and "--tok-keyword: #aa00aa" in page
+    assert client.patch("/api/v1/site", json={"theme": {"dark": {"code_comment": "grey"}}},
+                        headers=h(csrf)).status_code == 422
+
+
+def test_a_theme_saved_before_a_color_existed_gets_its_default():
+    from flatout.site import theme_css
+    theme = site_schema.default_document()["theme"]
+    for mode in ("light", "dark"):
+        theme[mode].pop("code_border")
+    css = theme_css(theme)
+    assert "--code-line: #3d334c" in css and "--code-line: #222035" in css

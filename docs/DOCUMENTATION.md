@@ -245,7 +245,10 @@ In a guide's text:
 - Headings get anchors of their own; hovering one shows a `#` link to it.
 - A fenced code block that names its language (` ```yaml `, ` ```shell `,
   `json`, `toml`, `ini`, `python`, `rust`, `javascript`) is lightly colored,
-  and every code block has a copy button.
+  and every code block has a copy button. **Design > Code and command
+  boxes** sets their colors for light and dark: the background, the text and
+  the border (shared with the install commands and the Docker section), and
+  the colors of comments, strings, numbers, keys and keywords.
 - `!!! note`, `!!! tip` or `!!! warning`, an optional title in quotes, and
   the text indented under it make a callout.
 - Tables, and links to other guides as `/docs/<address>`, work as anywhere
