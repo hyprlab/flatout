@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.27.2] — 2026-12-10
+
 ### Fixed
 - On phones, long links and commands in release notes and docs break onto the next line instead of making the page scroll sideways.
 - On phones under 360 pixels wide, the menu button stays on the screen beside a long header button.
