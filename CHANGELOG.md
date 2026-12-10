@@ -11,6 +11,7 @@ All notable changes to Flatout are documented here. The format follows
 - Settings > Flatout Hub: with a Hub's address, publishing the site or a build tells the Hub to read the app again, and the footer's Other projects can list the Hub's apps (From Flatout Hub), kept up to date.
 
 ### Fixed
+- The More projects panel scrolls inside on a screen too short for the whole list, instead of running off its top.
 - Content > Cookie notice can be changed on a site last saved before 2.24.0. Its switch and fields did nothing there.
 
 ## [2.26.0] — 2026-12-09
