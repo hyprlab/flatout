@@ -325,6 +325,14 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
   :root[data-theme="dark"] .nav__menu-moon, :root[data-theme="dark"] .nav__menu-dark { display: none; }
   :root[data-theme="dark"] .nav__menu-sun, :root[data-theme="dark"] .nav__menu-light { display: inline; }
 }
+/* The narrowest phones: the name, the header's button and the menu's closer
+   together and a little smaller, so the menu's button stays on the screen. */
+@media (max-width: 359.98px) {
+  .nav__inner { gap: 10px; }
+  .nav__brand { font-size: calc((100vw - 120px) / 6); }   /* 40px at 360 */
+  .nav__cta { gap: 2px; }
+  .nav__cta .btn { padding-inline: 12px; }
+}
 
 /* ------------------------------ hero ---------------------------- */
 .hero {
@@ -839,7 +847,8 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 .legal__meta { color: var(--ink-soft); font-size: .92rem; margin-top: -6px; }
 
 /* Markdown prose */
-.prose { max-width: 760px; color: var(--ink); }
+/* A web address or a command longer than the line breaks to fit it. */
+.prose { max-width: 760px; color: var(--ink); overflow-wrap: break-word; }
 .prose h1 { font-size: 2rem; font-weight: 800; margin: 0 0 18px; }
 .prose h2 { font-size: 1.4rem; font-weight: 700; margin: 36px 0 12px; }
 .prose h3 { font-size: 1.12rem; font-weight: 700; margin: 26px 0 8px; }
@@ -1531,7 +1540,7 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 .gallery figcaption strong { color: var(--ink); }
 
 /* What's new. */
-.releases { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.releases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .release {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1597,7 +1606,7 @@ html:has(.nav--hero) { scroll-padding-top: 72px; }
 .release-notes__list .release:target { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .release-notes__empty { color: var(--ink-soft); }
 @media (max-width: 860px) {
-  .release-notes__layout { grid-template-columns: 1fr; gap: 24px; }
+  .release-notes__layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .release-notes__side { position: static; display: flex; flex-wrap: wrap; gap: 18px 28px; }
   .release-notes__index { display: none; }
 }
