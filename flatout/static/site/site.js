@@ -474,7 +474,7 @@
         // there, else rightward when it fits that way, else toward the
         // side with more room, and is never wider than that side.
         box.style.removeProperty("--pmax");
-        box.classList.remove("projects--start");
+        box.classList.remove("projects--start", "projects--stacked");
         var r = toggle.getBoundingClientRect();
         var frame = box.closest(".container") || document.documentElement;
         var fr = frame.getBoundingClientRect(), cs = getComputedStyle(frame);
@@ -483,12 +483,17 @@
         var want = panel.offsetWidth;
         var start = want > left && (want <= right || right > left);
         box.classList.toggle("projects--start", start);
-        box.style.setProperty("--pmax", Math.max(start ? right : left, r.width) + "px");
+        var most = Math.max(start ? right : left, r.width);
+        box.style.setProperty("--pmax", most + "px");
+        // The homepage link takes a row of its own, above the button's, where
+        // the two don't fit side by side (the 28px is the stylesheet's).
+        var stacked = !!home && toggle.offsetWidth + home.offsetWidth + 28 > most;
+        box.classList.toggle("projects--stacked", stacked);
         // As tall as the window has room for, below the header: a longer list
         // scrolls inside. What isn't list is the button's row and the padding.
         var bar = document.querySelector("header.nav");
         var room = r.bottom - Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0);
-        box.style.setProperty("--proom", Math.max(room - r.height - 36, 200) + "px");
+        box.style.setProperty("--proom", Math.max(room - r.height * (stacked ? 2 : 1) - 36, 200) + "px");
       }
       box.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
