@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.27.1] — 2026-12-10
+
 ### Fixed
 - The More projects panel no longer runs off the side of a phone when its homepage link and button don't fit side by side. The link gets a row of its own.
 
