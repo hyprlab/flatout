@@ -151,9 +151,9 @@ def _host(url: str) -> str:
 
 def parse_projects(data) -> list[dict]:
     """The Hub's answer as the footer lists projects: name, description,
-    icon, url, and the app's own site, which tells this app apart when the
-    Hub links to its page there. Entries without a name or an http(s) link
-    are left out."""
+    icon, url, and the app's own addresses, which tell this app apart when
+    the Hub links to its page there or lists it under another domain. Entries
+    without a name or an http(s) link are left out."""
     if not isinstance(data, dict) or not isinstance(data.get("projects"), list):
         raise HubError("The Hub's answer has no list of projects.")
     out = []
@@ -165,7 +165,8 @@ def parse_projects(data) -> list[dict]:
         if not name or not url:
             continue
         out.append({"name": name, "description": str(p.get("description") or "").strip()[:120],
-                    "icon": _http_url(p.get("icon")) or "", "url": url, "site": _http_url(p.get("site")) or ""})
+                    "icon": _http_url(p.get("icon")) or "", "url": url,
+                    "site": _http_url(p.get("site")) or "", "app_url": _http_url(p.get("app_url")) or ""})
         if len(out) >= PROJECTS_KEPT:
             break
     return out
@@ -250,9 +251,11 @@ def projects(base: str) -> list[dict]:
         return []
     if _due() and not current_app.config.get("TESTING"):
         refresh_soon(force=False)
-    own = _host(base)
+    own = {_host(base)}
+    if has_request_context():   # the site may answer on more than its pinned address
+        own.add(_host(request.url_root))
     return [{**p, "href": p["url"]} for p in _cached()
-            if own not in (_host(p["url"]), _host(p.get("site") or ""))]
+            if own.isdisjoint(_host(p.get(k) or "") for k in ("url", "site", "app_url"))]
 
 
 # ———————————————————————————— The app card ————————————————————————————

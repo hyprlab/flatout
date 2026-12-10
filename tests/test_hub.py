@@ -274,6 +274,15 @@ def test_the_footer_lists_the_hub_s_projects(app, client, csrf, admin, network):
     assert '<a class="project" href="https://cargo.example"' in footer
     assert "This one." not in footer                                # this site itself is left out
     assert "by its page" not in footer                              # also when the Hub links to its page there
+    # Or lists it under another of the site's domains, or the visitor came by one.
+    client.patch("/api/v1/hub", json={"hub_url": ""}, headers=h(csrf))
+    network["answer"] = FakeResponse(200, {"projects": [
+        {"name": "Feed", "url": "https://feed.example"},
+        {"name": "By its own name", "url": "https://gnomish.app", "site": "https://gnomish.app", "app_url": "http://localhost"},
+        {"name": "By the address asked", "url": "https://gnomish.dev"}]})
+    client.patch("/api/v1/hub", json={"hub_url": "https://hub.example.org"}, headers=h(csrf))
+    with app.test_request_context("/", base_url="https://gnomish.dev"):
+        assert [p["name"] for p in hub.projects("http://localhost")] == ["Feed"]
     assert "javascript:" not in footer
 
     resp = client.patch("/api/v1/site", json={"footer": {"projects": {"source": "elsewhere"}}}, headers=h(csrf))
