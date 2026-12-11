@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.28.0] — 2026-12-11
+
 ### Added
 - Admins can check GitHub for a newer Flatout release in Settings > About, or through the API and MCP. Flatout never checks by itself.
 
