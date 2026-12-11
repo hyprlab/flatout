@@ -48,7 +48,8 @@ def _int(name: str, default: int) -> int:
 class Config:
     APP_NAME = os.environ.get("APP_NAME", "Flatout")
     APP_TAGLINE = os.environ.get("APP_TAGLINE", "A self-hosted Flatpak, AppImage, DEB, RPM, macOS and Windows repo builder")
-    # Where the About section's Source link points. Empty hides the link.
+    # The repository About links to, for the source and, on GitHub, the
+    # release notes, the issues and the update check. Empty hides them.
     SOURCE_URL = os.environ.get("SOURCE_URL", "https://github.com/hyprlab/flatout")
 
     SECRET_KEY = _secret_key()

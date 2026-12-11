@@ -977,6 +977,13 @@ cached for good.
 docker compose pull && docker compose up -d
 ```
 
+In Settings > About, an admin can check GitHub for a newer release and anyone
+can open the release notes. A beta is compared with betas and stable releases,
+a stable version with stable ones only. Flatout never checks by itself.
+`GET /api/v1/updates` (an admin only) and the MCP tool `check_for_updates` ask
+the same: `{"version": "2.27.3", "newer": "2.28.0"}`, with `newer` null when
+this is the newest.
+
 Migrations run by themselves at startup. A MAJOR version (`2.0.0`) means an
 existing install needs something done by hand; the changelog says what.
 

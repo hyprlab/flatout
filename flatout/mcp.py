@@ -119,6 +119,8 @@ TOOLS = {
                                         "\"off\": {\"title\", \"message\", \"redirect\" (https address or empty), "
                                         "\"install_note\"}}"}}),
                         "PATCH", "/site/status", "*", False, False),
+    "check_for_updates": ("Ask GitHub whether a newer Flatout release exists than the one running. An admin only.",
+                          _obj({}), "GET", "/updates", None, True, False),
     "get_hub": ("The Flatout Hub this site reports to, and the projects last read from it for the footer.",
                 _obj({}), "GET", "/hub", None, True, False),
     "set_hub": ("Set the Flatout Hub's address (https://…), or \"\" to remove it. With one, publishing tells the "

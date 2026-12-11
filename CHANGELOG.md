@@ -6,6 +6,12 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Admins can check GitHub for a newer Flatout release in Settings > About, or through the API and MCP. Flatout never checks by itself.
+
+### Changed
+- Settings > About is a single plain column: the version, the license, the credit, and links to the release notes on GitHub, the source code and the issues, in place of the changelog and the list of technologies.
+
 ## [2.27.3] — 2026-12-11
 
 ### Changed

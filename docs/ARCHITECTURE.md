@@ -46,7 +46,7 @@ flatout/
   cli.py           flask commands: create-user, reset-password, backup,
                    restore-backup
   worker.py        periodic housekeeping
-  about_docs.py    parses CHANGELOG.md for the About section
+  updates.py       the release notes link and the check for a newer release, on GitHub
   sanitize.py      allowlist HTML sanitizer, stdlib only
   static/          css, js (app.js, editor.js, admin.js), fonts, the site's assets
   templates/       the admin shell and pages, the public site, auth, setup
@@ -235,6 +235,11 @@ repository, the prune depth, the signing key's fingerprint. What the
 repository needs lives there rather than in the site document, so it takes
 effect at once instead of on the next publish, and the site document only
 describes the website.
+
+**The changelog is the single record.** A release's notes on GitHub are drafted
+from its section of `CHANGELOG.md`, and the About section links to them, so the
+app carries no copy. GitHub is asked for a newer release only when an admin
+presses Check for updates.
 
 **The first account is the admin.** No seeded account, no default password.
 While there are no accounts every page goes to `/setup`, and the API and MCP

@@ -1615,6 +1615,29 @@ def hub_set():
     return jsonify(hub.state())
 
 
+# ———————————————————————————— Updates ————————————————————————————
+
+@bp.route("/updates")
+@needs("read")
+def updates_check():
+    """Whether GitHub has a release of Flatout newer than this one.
+
+    {"version": this one, "newer": the newer version or null}. Asks GitHub
+    each time, so only on request. An admin only: it makes a request to
+    GitHub. 404 when SOURCE_URL isn't a GitHub repository."""
+    from . import updates
+    if not g.api_user.is_admin:
+        raise ApiError(403, "Only an admin can check for updates.")
+    name = updates.repo()
+    if not name:
+        raise ApiError(404, "This install's source isn't on GitHub, so there is nowhere to check.")
+    try:
+        newer = updates.check(name)
+    except updates.Unavailable:
+        raise ApiError(502, "Couldn't get the list of releases from GitHub. Try again later.") from None
+    return jsonify(version=__version__, newer=newer)
+
+
 # ———————————————————————————— The description ————————————————————————————
 
 @bp.route("/openapi.json")

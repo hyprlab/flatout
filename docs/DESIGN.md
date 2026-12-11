@@ -23,7 +23,8 @@ tokens the owner sets in Design (see [The public site](#the-public-site)).
   settings window keeps its size between sections; the scrollbar gutter is
   reserved so opening a dialog doesn't move the page.
 - **Self-contained.** Inter is embedded, icons are inline SVG, and nothing is
-  loaded from a CDN. Turnstile, when enabled, is the only third-party request.
+  loaded from a CDN. Turnstile, when enabled, is the browser's only
+  third-party request.
 
 ## Tokens
 
@@ -74,7 +75,7 @@ Long-form text uses `.prose` at 16.5px and 1.72.
 | `.modal`, `.modal--wide`, `.modal-head`, `.modal-body` | Dialogs, built on `<dialog>` |
 | `.settings`, `.settings-nav`, `.settings-navitem`, `.settings-head`, `.settings-pane` | The settings window: a rail of sections beside the chosen one; on phones a list that slides into each section |
 | `.toast`, `.toast--error`, `.toast-action` | Confirmations under the topbar, with an optional action such as Undo |
-| `.about-hero`, `.tech-stack`, `.release-list` | The About section |
+| `.about`, `.about-updates`, `.about-links` | The About section: one left-aligned column of the mark, name, version, license and credit, the update check (admins only), and links to the release notes, the source and the issues |
 | `.auth-card`, `.auth-mark`, `.flash`, `.wizard`, `.wiz-*`, `.error-code` | Sign-in, setup and error pages |
 
 ## Interface rules
