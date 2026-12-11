@@ -29,9 +29,9 @@
 
 :root {
   /* Light's accent; dark sets its own. */
-  --accent: #373C5F;
+  --accent: #555577;
   --accent-ink: #FFFFFF;        /* text on the accent */
-  --accent-glow: rgb(55 60 95 / .35);
+  --accent-glow: rgb(85 85 119 / .35);
   --danger: #AC362E;
   --font: "Inter", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -57,7 +57,7 @@ html[data-theme="light"] {
   --faint: #616161;
   --line: #E4E4E4;
   --line-strong: #D3D3D3;
-  --wash: rgb(55 60 95 / .14);
+  --wash: rgb(85 85 119 / .14);
   /* The fill under a hovered or chosen control: neutral, as every surface
      is. The accent border, bar or ring beside it marks the chosen one. */
   --tint: rgb(0 0 0 / .055);

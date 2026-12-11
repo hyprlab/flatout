@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The admin's light mode accent is a softer slate, #555577.
+
 ## [2.27.2] — 2026-12-10
 
 ### Fixed
