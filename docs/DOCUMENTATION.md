@@ -758,6 +758,16 @@ curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
   https://app.example.org/api/v1/packages
 ```
 
+Several files of one version can go in a loop:
+
+```sh
+for file in myapp-1.2.0-1.x86_64.rpm myapp_1.2.0_amd64.deb MyApp-1.2.0-x86_64.AppImage MyApp-1.2.0.dmg; do
+  curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
+    -F file=@"$file" -F channel=stable \
+    https://app.example.org/api/v1/packages
+done
+```
+
 `GET /api/v1/packages/<id>` shows when it is live and its job's log.
 
 `GET /api/v1/versions` lists releases the way the admin does: each version on
