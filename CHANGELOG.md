@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.28.2] — 2026-12-15
+
 ### Changed
 - The account card at the foot of the sidebar fills with the accent under the pointer instead of underlining the name, and the dark theme's accent is now yellow.
 
