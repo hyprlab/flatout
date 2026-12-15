@@ -5,11 +5,10 @@
    Inter everywhere; the accent is spent only on
    new-item markers and active states.
 
-   Rebranding: change --accent / --accent-ink / --accent-glow /
-   --wash (each theme) and the icon in static/img (see
+   Rebranding: change --accent / --accent-ink / --accent-glow on
+   :root, --wash in each theme, and the icon in static/img (see
    templates/partials/mark.html). Nothing else hardcodes a brand color.
-   Light uses a slate accent, which reads on white where yellow
-   doesn't; dark keeps the yellow.
+   Both themes use the same slate accent.
    ———————————————————————————————————————————— */
 
 @font-face {
@@ -28,7 +27,6 @@
 }
 
 :root {
-  /* Light's accent; dark sets its own. */
   --accent: #555577;
   --accent-ink: #FFFFFF;        /* text on the accent */
   --accent-glow: rgb(85 85 119 / .35);
@@ -37,6 +35,7 @@
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --radius: 14px;
   --radius-sm: 10px;
+  --radius-btn: 8px;            /* buttons, as in Tiles */
   --topbar-h: 59px;             /* 12px padding + 34px controls + 1px rule */
   --sidebar-w: 276px;
   --shadow-1: 0 1px 2px rgb(16 16 16 / .04), 0 4px 16px rgb(16 16 16 / .05);
@@ -61,6 +60,8 @@ html[data-theme="light"] {
   /* The fill under a hovered or chosen control: neutral, as every surface
      is. The accent border, bar or ring beside it marks the chosen one. */
   --tint: rgb(0 0 0 / .055);
+  --pressed: rgb(0 0 0 / .09);  /* a control held down */
+  --plate: #E6E6E6;             /* behind the avatar */
   /* The chosen row (sidebar, settings, the editor's lists) and a row under
      the pointer: grey a step darker than the panel, the accent bar alone
      marking it. */
@@ -71,9 +72,6 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --accent: #F7DF1E;
-  --accent-ink: #171300;        /* text on the accent */
-  --accent-glow: rgb(247 223 30 / .35);
   /* Charcoal rather than black: lifted enough to read comfortably, with
      every text color still at 5:1 or better on each surface. */
   --bg: #202020;
@@ -86,8 +84,10 @@ html[data-theme="dark"] {
   --danger: #EC7A70;
   --line: #373737;
   --line-strong: #474747;
-  --wash: rgb(247 223 30 / .10);
+  --wash: rgb(140 140 190 / .28);
   --tint: rgb(255 255 255 / .07);
+  --pressed: rgb(255 255 255 / .11);
+  --plate: #363636;
   /* Grey here too, a step above the panel: the accent bar alone marks it. */
   --selected: #2F2F2F;
   --hover: #262626;
@@ -130,33 +130,47 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 /* ————— Buttons & fields ————— */
 .iconbtn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: var(--radius-sm);
-  color: var(--muted); transition: background .15s, color .15s;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 34px; height: 34px; border-radius: var(--radius-btn);
+  color: var(--muted); transition: background .12s, color .12s;
 }
-.iconbtn:hover { background: var(--tint); color: var(--ink); }
+.iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--tint); color: var(--ink); }
+.iconbtn:active { background: var(--pressed); }
+.iconbtn:disabled { opacity: .35; pointer-events: none; }
 .iconbtn--sm { width: 28px; height: 28px; }
 .iconbtn--sm svg { width: 17px; height: 17px; }
 .iconbtn--danger:hover { background: rgb(220 70 60 / .12); color: var(--danger); }
 .iconbtn.is-busy svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Buttons, the same as Tiles': bordered on the surface by default, and the
+   one main action filled with the accent. Tiles' --main is --primary here,
+   --wide is --block and --small is --xs; --ghost is the default look. */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 10px 18px; border-radius: var(--radius-sm);
-  font-weight: 650; font-size: 14px; letter-spacing: -0.006em;
-  transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 14px; border-radius: var(--radius-btn);
+  font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; color: var(--ink);
+  border: 1px solid var(--line-strong); background: var(--surface);
+  transition: background .12s, border-color .12s, color .12s, opacity .12s;
 }
-.btn--primary { background: var(--accent); color: var(--accent-ink); }
-.btn--primary:hover { transform: translateY(-1px); box-shadow: 0 4px 14px var(--accent-glow); }
-.btn--primary:active { transform: none; }
-.btn--ghost { border: 1px solid var(--line-strong); color: var(--muted); }
-.btn--ghost:hover { border-color: var(--faint); color: var(--ink); }
-.btn--danger { border: 1px solid rgb(220 70 60 / .35); color: var(--danger); }
-.btn--danger:hover { background: rgb(220 70 60 / .1); border-color: var(--danger); }
-.btn--block { width: 100%; }
-.btn--xs { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
-.btn[disabled] { opacity: .6; cursor: default; transform: none !important; box-shadow: none !important; }
+.btn:hover { border-color: var(--faint); }
+.btn:active { background: var(--panel); }
+.btn svg { width: 16px; height: 16px; }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn--primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); border-color: transparent; }
+.btn--primary:active { background: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
+.btn--quiet { border-color: transparent; background: none; color: var(--muted); }
+.btn--quiet:hover { background: var(--tint); border-color: transparent; color: var(--ink); }
+.btn--danger { color: var(--danger); }
+.btn--danger:hover { border-color: var(--danger); background: rgb(220 70 60 / .1); }
+.btn--block { width: 100%; height: 40px; }
+.btn--xs { height: 30px; padding: 0 11px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: default; pointer-events: none; }
+/* With nothing to do, the main button steps back instead of fading. */
+.btn--primary:disabled { opacity: 1; background: var(--tint); border-color: transparent; color: var(--faint); }
+/* At work, it keeps its color: it can't be pressed because it was. */
+.btn[aria-busy="true"]:disabled { opacity: .85; }
+.btn--primary[aria-busy="true"]:disabled { background: var(--accent); color: var(--accent-ink); }
 
 .field { display: block; }
 .field--narrow { max-width: 320px; }
@@ -222,11 +236,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .navitem.is-active { color: var(--ink); font-weight: 650; background: var(--selected); }
 /* The active item's marker, in the sidebar and the settings window alike: a
    short rounded bar outside the item, centered in the gap between the item
-   and the edge (--bar-gap). */
+   and the edge (--bar-gap). It sits on whole pixels and is never transformed,
+   so it is drawn the same width in both places (a half pixel smears it wider). */
 .navitem.is-active::before, .settings-navitem.is-active::before {
-  content: ""; position: absolute; left: calc(var(--bar-gap, 14px) / -2 - 1.5px); top: 50%;
-  width: 3px; height: 56%; translate: 0 -50%;
-  border-radius: 3px; background: var(--accent);
+  content: ""; position: absolute; left: round(calc(var(--bar-gap, 14px) / -2 - 2px), 1px); top: 22%; bottom: 22%;
+  border-left: 4px solid var(--accent); border-radius: 4px;
 }
 .navitem .count { margin-left: auto; }
 /* Content has edits not yet published: a pencil, in the row's own grey. */
@@ -274,24 +288,29 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 }
 .count--accent { background: var(--accent); color: var(--accent-ink); }
 
+/* Who is signed in, and what is theirs to set, in a card like Tiles': the
+   name opens Account, then the theme, Settings and Sign out. It sits 8px
+   from the sidebar's edges. */
 .sidebar-foot {
-  display: flex; align-items: center; gap: 4px; flex: none;
-  padding: 12px 6px 0; border-top: 1px solid var(--line);
+  display: flex; align-items: center; flex: none;
+  margin: 10px -6px -6px; padding: 8px 6px 8px 9px;
+  border: 1px solid var(--line-strong); border-radius: 16px; background: var(--bg);
 }
+.sidebar-foot .iconbtn { width: 30px; height: 32px; }
+.sidebar-foot .iconbtn svg { width: 18px; height: 18px; }
 .user {
-  display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
-  text-align: left; padding: 4px 6px; margin: -4px 0 -4px -6px;
-  border-radius: var(--radius-sm); transition: background .15s;
+  display: flex; align-items: center; flex: 1; min-width: 0;
+  text-align: left; border-radius: var(--radius-btn);
 }
-.user:hover { background: var(--tint); }
-.user-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.user-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-email { font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 0 4px 0 9px; line-height: 1.3; }
+.user-name { font-size: 15px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-email { font-size: 12.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user:hover .user-name { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .avatar {
-  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  width: 36px; height: 36px; border-radius: 10px; flex: none;
   display: grid; place-items: center;
-  background: var(--ink); color: var(--bg);
-  font-size: 12.5px; font-weight: 700;
+  background: var(--plate); color: var(--ink);
+  font-size: 16px; font-weight: 700;
 }
 
 .scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); backdrop-filter: blur(2px); }
@@ -301,6 +320,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .topbar {
   position: sticky; top: 0; z-index: 30;
   display: flex; align-items: center; gap: 12px;
+  min-height: var(--topbar-h);
   padding: 12px clamp(16px, 3.5vw, 36px);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(14px);
@@ -422,7 +442,11 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
    sidebar, and the chosen section on the right. The window has a fixed size,
    so moving between sections never resizes it; each pane scrolls on its own. */
 #settings-modal {
-  width: min(880px, calc(100vw - 32px));
+  --modal-w: min(880px, calc(100% - 32px));
+  width: var(--modal-w);
+  /* Centered, but on a whole pixel: half a pixel would draw the chosen
+     section's bar wider than the sidebar's. */
+  margin-inline: round(down, calc((100% - var(--modal-w)) / 2), 1px) auto;
   overflow: hidden;
 }
 #settings-modal[open] { display: flex; height: min(660px, calc(100dvh - 48px)); }
@@ -541,7 +565,7 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
 .manage-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .manage-title { font-size: 14px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manage-sub { font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.manage-item .avatar { width: 30px; height: 30px; font-size: 13px; }
+.manage-item .avatar { width: 30px; height: 30px; border-radius: 8px; font-size: 13px; }
 
 /* Security: Turnstile */
 .ts-status { display: flex; align-items: center; gap: 10px; margin: 14px 0 18px; }
@@ -574,7 +598,7 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
 .adduser input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--wash); }
 .adduser-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .adduser .check { font-size: 13.5px; }
-.adduser .btn { justify-self: end; padding: 8px 16px; }
+.adduser .btn { justify-self: end; }
 .adduser + .form-error { margin-bottom: 12px; }
 @media (max-width: 700px) {
   /* Phones: admin fields stack instead of sitting side by side. */
@@ -590,7 +614,7 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
 #update-status { margin-left: 4px; }
 .about-links { margin-top: 14px; }
 .about .btn, .about .link { color: var(--ink); }
-.about .btn { padding: 7px 12px; font-size: 13px; }
+.about .btn { height: 30px; padding: 0 11px; font-size: 13px; }
 
 /* ————— Long-form body copy ————— */
 .prose { font-size: 16.5px; line-height: 1.72; }
@@ -636,11 +660,11 @@ dialog.is-restoring, dialog.is-restoring::backdrop { animation: none !important;
 @keyframes toast-out { to { transform: translate(-50%, -16px); opacity: 0; } }
 .toast--error { background: var(--danger); color: #fff; }
 /* Dark: a raised charcoal pill with light text, where the light theme's is
-   dark on light; the accent Undo reads on both. */
+   dark on light. The pill is dark in both, so Undo is a light slate. */
 html[data-theme="dark"] .toast { background: #353535; color: var(--ink); box-shadow: var(--shadow-2), 0 0 0 1px var(--line-strong); }
 html[data-theme="dark"] .toast--error { background: #4E2320; color: #FFE1DD; box-shadow: var(--shadow-2), 0 0 0 1px #6E302B; }
 .toast-action {
-  margin-left: 12px; color: var(--accent); font-weight: 750; font-size: 13px;
+  margin-left: 12px; color: color-mix(in srgb, var(--accent) 45%, white); font-weight: 750; font-size: 13px;
   text-transform: uppercase; letter-spacing: .05em;
 }
 
@@ -668,6 +692,7 @@ html[data-theme="dark"] .toast--error { background: #4E2320; color: #FFE1DD; box
 .flash--error { background: rgb(220 70 60 / .1); color: #C4443B; border: 1px solid rgb(220 70 60 / .25); }
 .flash--info { background: var(--tint); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .error-code { font-size: 64px; font-weight: 850; letter-spacing: -0.05em; line-height: 1; color: var(--accent); text-align: center; }
+html[data-theme="dark"] .error-code { color: color-mix(in srgb, var(--accent) 45%, white); }
 .error-text { text-align: center; color: var(--muted); margin: 12px 0 22px; }
 
 .wizard { width: min(460px, 100%); }

@@ -41,14 +41,15 @@ Set on `:root` and per theme on `html[data-theme="light"|"dark"]`.
 | `--selected`, `--hover` | The chosen row (sidebar, settings, the editor's lists) and a row under the pointer: a neutral grey a step darker than the panel in the light theme and a step lighter in the dark |
 | `--scrim` | Behind dialogs and the mobile sidebar |
 | `--danger` | Destructive actions and errors; lighter in the dark theme, so it reads at 4.5:1 there as well |
-| `--radius`, `--radius-sm` | 14px for cards and panels, 10px for controls |
+| `--radius`, `--radius-sm`, `--radius-btn` | 14px for cards and panels, 10px for fields, 8px for buttons |
+| `--pressed`, `--plate` | A control held down; the square behind the avatar |
 | `--shadow-1`, `--shadow-2` | Resting and raised |
 | `--sidebar-w`, `--topbar-h` | Shell dimensions |
 
-The light theme's accent is slate (`#555577`, white text on it), which reads
-on white where yellow doesn't; the dark theme's is yellow (`#F7DF1E`, near-black
-text on it). To rebrand, change the three accent tokens and `--wash` in both
-themes and replace the icon: `static/img/icon.png`
+The accent is slate (`#555577`, white text on it) in both themes. Where it
+would be text on a dark ground (the toast's Undo, the dark error page) it is
+mixed toward white so it still reads. To rebrand, change the three accent
+tokens on `:root` and `--wash` in both themes and replace the icon: `static/img/icon.png`
 (256px), `apple-touch-icon.png` (180px) and `favicon.ico` (16, 32 and 48px), all
 cut from one square picture.
 
@@ -63,13 +64,13 @@ Long-form text uses `.prose` at 16.5px and 1.72.
 
 | Class | What it is |
 | --- | --- |
-| `.btn` + `--primary`, `--ghost`, `--danger`, `--block`, `--xs` | Buttons. One primary per view. |
+| `.btn` + `--primary`, `--ghost`, `--quiet`, `--danger`, `--block`, `--xs` | Buttons, the same as Tiles': bordered on the surface by default, `--primary` filled with the accent, `--quiet` borderless. One primary per view. A disabled primary turns grey; with `aria-busy="true"` it keeps its color. |
 | `.iconbtn` + `--sm`, `--danger`, `.is-busy` | Square icon buttons; `.is-busy` spins the icon |
 | `.field`, `.field-label`, `.check`, `.hint`, `.form-error` | Form parts |
 | `.seg` | Segmented control over radio inputs |
 | `.theme-picker`, `.theme-chip` | Chip-style radio group |
 | `.chip`, `.chip--muted`, `.count`, `.count--accent`, `.title-chip` | Small labels and counters |
-| `.shell`, `.sidebar`, `.sidebar-head/-scroll/-foot` | The layout. The head and foot stay pinned; only the middle scrolls. |
+| `.shell`, `.sidebar`, `.sidebar-head/-scroll/-foot` | The layout. The head and foot stay pinned; only the middle scrolls. The foot is a card with the account, the theme switch, Settings and Sign out. |
 | `.navitem`, `.sidebar-label`, `.sidelist`, `.sideitem` | Sidebar rows. `.is-active` adds `--selected` and an inset accent bar. |
 | `.topbar`, `.context-title`, `.topbar-actions` | The sticky, blurred bar over the content |
 | `.modal`, `.modal--wide`, `.modal-head`, `.modal-body` | Dialogs, built on `<dialog>` |
