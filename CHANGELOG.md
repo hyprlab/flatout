@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.28.1] — 2026-12-15
+
 ### Changed
 - The admin's accent is slate in the dark theme too, in place of yellow.
 - The account sits in a card at the foot of the sidebar, with the light and dark switch beside Settings and Sign out; the switch has left the bar at the top of each page.
