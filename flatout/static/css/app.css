@@ -6,9 +6,9 @@
    new-item markers and active states.
 
    Rebranding: change --accent / --accent-ink / --accent-glow on
-   :root, --wash in each theme, and the icon in static/img (see
-   templates/partials/mark.html). Nothing else hardcodes a brand color.
-   Both themes use the same slate accent.
+   :root and in the dark theme, --wash in each theme, and the icon in
+   static/img (see templates/partials/mark.html). Nothing else hardcodes a
+   brand color. Light uses a slate accent, dark a yellow one.
    ———————————————————————————————————————————— */
 
 @font-face {
@@ -61,7 +61,6 @@ html[data-theme="light"] {
      is. The accent border, bar or ring beside it marks the chosen one. */
   --tint: rgb(0 0 0 / .055);
   --pressed: rgb(0 0 0 / .09);  /* a control held down */
-  --plate: #E6E6E6;             /* behind the avatar */
   /* The chosen row (sidebar, settings, the editor's lists) and a row under
      the pointer: grey a step darker than the panel, the accent bar alone
      marking it. */
@@ -82,12 +81,14 @@ html[data-theme="dark"] {
   --muted: #B0B0B0;
   --faint: #9A9A9A;
   --danger: #EC7A70;
+  --accent: #F7DF1E;
+  --accent-ink: #171300;
+  --accent-glow: rgb(247 223 30 / .35);
   --line: #373737;
   --line-strong: #474747;
-  --wash: rgb(140 140 190 / .28);
+  --wash: rgb(247 223 30 / .10);
   --tint: rgb(255 255 255 / .07);
   --pressed: rgb(255 255 255 / .11);
-  --plate: #363636;
   /* Grey here too, a step above the panel: the accent bar alone marks it. */
   --selected: #2F2F2F;
   --hover: #262626;
@@ -289,27 +290,28 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .count--accent { background: var(--accent); color: var(--accent-ink); }
 
 /* Who is signed in, and what is theirs to set, in a card like Tiles': the
-   name opens Account, then the theme, Settings and Sign out. It sits 8px
-   from the sidebar's edges. */
+   name opens Account, a pill washed with the accent under the pointer, then
+   the theme, Settings and Sign out. It sits 8px from the sidebar's edges. */
 .sidebar-foot {
   display: flex; align-items: center; flex: none;
-  margin: 10px -6px -6px; padding: 8px 6px 8px 9px;
+  margin: 10px -6px -6px; padding: 5px 6px 5px 5px;
   border: 1px solid var(--line-strong); border-radius: 16px; background: var(--bg);
 }
 .sidebar-foot .iconbtn { width: 30px; height: 32px; }
 .sidebar-foot .iconbtn svg { width: 18px; height: 18px; }
 .user {
   display: flex; align-items: center; flex: 1; min-width: 0;
-  text-align: left; border-radius: var(--radius-btn);
+  text-align: left; padding: 4px; margin-right: 6px;
+  border-radius: var(--radius-sm); transition: background .15s;
 }
+.user:hover { background: var(--wash); }
 .user-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 0 4px 0 9px; line-height: 1.3; }
 .user-name { font-size: 15px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-email { font-size: 12.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user:hover .user-name { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .avatar {
   width: 36px; height: 36px; border-radius: 10px; flex: none;
   display: grid; place-items: center;
-  background: var(--plate); color: var(--ink);
+  background: var(--ink); color: var(--bg);
   font-size: 16px; font-weight: 700;
 }
 
@@ -692,7 +694,6 @@ html[data-theme="dark"] .toast--error { background: #4E2320; color: #FFE1DD; box
 .flash--error { background: rgb(220 70 60 / .1); color: #C4443B; border: 1px solid rgb(220 70 60 / .25); }
 .flash--info { background: var(--tint); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .error-code { font-size: 64px; font-weight: 850; letter-spacing: -0.05em; line-height: 1; color: var(--accent); text-align: center; }
-html[data-theme="dark"] .error-code { color: color-mix(in srgb, var(--accent) 45%, white); }
 .error-text { text-align: center; color: var(--muted); margin: 12px 0 22px; }
 
 .wizard { width: min(460px, 100%); }

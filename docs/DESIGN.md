@@ -42,14 +42,15 @@ Set on `:root` and per theme on `html[data-theme="light"|"dark"]`.
 | `--scrim` | Behind dialogs and the mobile sidebar |
 | `--danger` | Destructive actions and errors; lighter in the dark theme, so it reads at 4.5:1 there as well |
 | `--radius`, `--radius-sm`, `--radius-btn` | 14px for cards and panels, 10px for fields, 8px for buttons |
-| `--pressed`, `--plate` | A control held down; the square behind the avatar |
+| `--pressed` | A control held down |
 | `--shadow-1`, `--shadow-2` | Resting and raised |
 | `--sidebar-w`, `--topbar-h` | Shell dimensions |
 
-The accent is slate (`#555577`, white text on it) in both themes. Where it
-would be text on a dark ground (the toast's Undo, the dark error page) it is
-mixed toward white so it still reads. To rebrand, change the three accent
-tokens on `:root` and `--wash` in both themes and replace the icon: `static/img/icon.png`
+The accent is slate (`#555577`, white text on it) in the light theme and
+yellow (`#F7DF1E`, near-black text on it) in the dark one. Where the light
+theme's slate is text on a dark ground (the toast's Undo) it is mixed toward
+white so it still reads. To rebrand, change the three accent tokens on `:root`
+and in the dark theme, `--wash` in both themes, and replace the icon: `static/img/icon.png`
 (256px), `apple-touch-icon.png` (180px) and `favicon.ico` (16, 32 and 48px), all
 cut from one square picture.
 
