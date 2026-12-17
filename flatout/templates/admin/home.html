@@ -17,7 +17,7 @@
   <section class="panel checklist" id="checklist"{% if checklist.hidden %} hidden{% endif %}>
     <div class="panel-head">
       <h3 class="panel-title">Getting started</h3>
-      <button class="btn btn--ghost btn--xs" type="button" data-checklist-hide>Hide this list</button>
+      <button class="btn btn--xs" type="button" data-checklist-hide>Hide this list</button>
     </div>
     <p class="hint checklist-done" {% if not checklist.all_done %}hidden{% endif %}>All done. Hide the list, or keep it as a reminder.</p>
     <ol class="checklist-steps">
@@ -54,7 +54,7 @@
       <p class="hint">{% if redirect %}Visitors to the site's address go to {{ redirect }}.{% else %}Visitors see a short page about the repository.{% endif %} Installs and updates work as usual.</p>
       <div class="tile-actions">
         <button class="btn btn--primary btn--xs" type="button" data-open="site-status-modal">Status</button>
-        <a class="btn btn--ghost btn--xs" href="{{ url_for('admin.preview_status', state='off') }}" target="_blank" rel="noopener">See the page</a>
+        <a class="btn btn--xs" href="{{ url_for('admin.preview_status', state='off') }}" target="_blank" rel="noopener">See the page</a>
       </div>
       {%- else %}
       {%- if site_has_changes %}
@@ -66,8 +66,8 @@
       {%- endif %}
       <div class="tile-actions">
         <a class="btn btn--primary btn--xs" href="{{ url_for('admin.site') }}">Edit the site</a>
-        <a class="btn btn--ghost btn--xs" href="{{ url_for('public.home') }}" target="_blank" rel="noopener">View it</a>
-        <button class="btn btn--ghost btn--xs" type="button" data-open="site-status-modal">Status</button>
+        <a class="btn btn--xs" href="{{ url_for('public.home') }}" target="_blank" rel="noopener">View it</a>
+        <button class="btn btn--xs" type="button" data-open="site-status-modal">Status</button>
       </div>
       {%- endif %}
     </section>
@@ -78,7 +78,7 @@
       {%- if repo.stable and repo.stable.behind %}
       <p class="hint tile-warn">{% for a in repo.stable.behind %}{{ a }} is still on {{ repo.stable.builds[a].version }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
       {%- endif %}
-      <div class="tile-actions"><a class="btn btn--ghost btn--xs" href="{{ url_for('admin.releases') }}">Releases</a></div>
+      <div class="tile-actions"><a class="btn btn--xs" href="{{ url_for('admin.releases') }}">Releases</a></div>
     </section>
     <section class="panel tile">
       <p class="tile-label">Beta</p>
@@ -92,7 +92,7 @@
       <p class="tile-label">Update checks today</p>
       <p class="tile-big">{{ installs_today }}</p>
       <p class="hint">Distinct installs that checked this repository for updates.</p>
-      <div class="tile-actions"><a class="btn btn--ghost btn--xs" href="{{ url_for('admin.stats') }}">Installs</a></div>
+      <div class="tile-actions"><a class="btn btn--xs" href="{{ url_for('admin.stats') }}">Installs</a></div>
     </section>
   </div>
 </div>

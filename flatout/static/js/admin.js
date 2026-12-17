@@ -508,14 +508,14 @@
       var actions = [];
       var back = bringBackable(v);
       if (back.length) {
-        actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Bring back", title: "Make this version's Flatpak builds the live ones again",
+        actions.push(el("button", { type: "button", class: "btn btn--xs", text: "Bring back", title: "Make this version's Flatpak builds the live ones again",
           onclick: function () { bringBack(back, v.version, v.channel); } }));
       }
       if (v.withdrawable) {
-        actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Withdraw", title: "Take this version out in every format and delete its files",
+        actions.push(el("button", { type: "button", class: "btn btn--xs", text: "Withdraw", title: "Take this version out in every format and delete its files",
           onclick: function () { withdrawVersion(v); } }));
       }
-      actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: items.length === 1 ? "Details" : "Files",
+      actions.push(el("button", { type: "button", class: "btn btn--xs", text: items.length === 1 ? "Details" : "Files",
         onclick: function () { if (items.length === 1) openItem(items[0]); else openVersion(v); } }));
       var errors = items.filter(function (it) { return it.r.error; });
       return el("li", { class: "release-row is-" + v.status }, [
@@ -546,14 +546,14 @@
       items.forEach(function (it) {
         var actions = [];
         if (it.kind === "release" && it.r.status === "superseded" && it.r.commit) {
-          actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Bring back", title: "Make this build the live one again",
+          actions.push(el("button", { type: "button", class: "btn btn--xs", text: "Bring back", title: "Make this build the live one again",
             onclick: function () { bringBack([it.r], it.r.version, it.r.channel); modal.close(); } }));
         }
         if (published(it)) {
-          actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Withdraw", title: "Take it out and delete it",
+          actions.push(el("button", { type: "button", class: "btn btn--xs", text: "Withdraw", title: "Take it out and delete it",
             onclick: function () { withdrawItem(it, function () { modal.close(); }); } }));
         }
-        actions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Details", onclick: function () { openItem(it, v); } }));
+        actions.push(el("button", { type: "button", class: "btn btn--xs", text: "Details", onclick: function () { openItem(it, v); } }));
         list.appendChild(el("li", { class: "release-row is-" + it.r.status }, [
           el("div", { class: "release-main" }, [
             el("span", { class: "release-file", text: it.name }),
@@ -570,7 +570,7 @@
       });
       modalBody.appendChild(list);
       if (v.withdrawable) {
-        modalBody.appendChild(el("div", {}, [el("button", { type: "button", class: "btn btn--ghost", text: "Withdraw " + (v.version || "this version") + " in every format",
+        modalBody.appendChild(el("div", {}, [el("button", { type: "button", class: "btn", text: "Withdraw " + (v.version || "this version") + " in every format",
           onclick: function () { withdrawVersion(v, function () { modal.close(); }); } })]));
       }
       if (!modal.open) modal.showModal();
@@ -585,7 +585,7 @@
         modalTitle.textContent = it.name + " " + (r.version || "") + " · " + r.channel + (r.arch ? " · " + r.arch : "");
         modalBody.innerHTML = "";
         if (fromVersion) {
-          modalBody.appendChild(el("div", {}, [el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "All files of " + (fromVersion.version || "this version"),
+          modalBody.appendChild(el("div", {}, [el("button", { type: "button", class: "btn btn--xs", text: "All files of " + (fromVersion.version || "this version"),
             onclick: function () { openVersion(fromVersion); } })]));
         }
         var facts = el("dl", { class: "addresses" });
@@ -635,7 +635,7 @@
         el("p", { class: "setting-label", text: title }),
         el("div", { class: "pkg-command-box" }, [
           el("pre", { text: text }),
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(text); } })
+          el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(text); } })
         ])
       ]);
     };
@@ -679,7 +679,7 @@
       pairs.forEach(function (pair) {
         dl.appendChild(el("dt", { text: pair[0] }));
         dl.appendChild(el("dd", {}, [el("code", { text: pair[1] }), " ",
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(pair[1]); } })]));
+          el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(pair[1]); } })]));
       });
       document.getElementById("pkg-repos").hidden = !box.childNodes.length && !pairs.length;
     };
@@ -757,7 +757,7 @@
       shown.forEach(function (v) { rows.appendChild(versionRow(v)); });
       if (!shown.length) {
         rows.appendChild(el("li", { class: "hint release-empty" }, ["No releases match these filters. ",
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Show every release", onclick: function () {
+          el("button", { type: "button", class: "btn btn--xs", text: "Show every release", onclick: function () {
             filters = { channel: "", status: "", format: "", q: "" };
             searchBox.value = "";
             keepFilters();
@@ -802,7 +802,7 @@
             title: "Copy the beta's newest build of every format to stable, as it is", onclick: function () { promote(repoInfo); } }));
         }
         if (repoInfo.beta) {
-          betaActions.push(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "End the beta", onclick: function () {
+          betaActions.push(el("button", { type: "button", class: "btn btn--xs", text: "End the beta", onclick: function () {
             var msg = prompt("Installed Flatpak betas will be told no more updates are coming. The message they see:",
                              "This beta has ended. Install the stable version instead.");
             if (msg === null) return;
@@ -857,7 +857,7 @@
       if (!others.length) return;
       box.appendChild(el("span", { class: "hint", text: "Uploaded:" }));
       others.forEach(function (id) {
-        box.appendChild(el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Use " + id, onclick: function () {
+        box.appendChild(el("button", { type: "button", class: "btn btn--xs", text: "Use " + id, onclick: function () {
           document.getElementById("app-id").value = id;
           document.getElementById("app-form").requestSubmit();
         } }));
@@ -898,8 +898,8 @@
         });
         keyPanel.appendChild(dl);
         keyPanel.appendChild(el("div", { class: "row-actions" }, [
-          el("a", { class: "btn btn--ghost btn--xs", href: info.urls.flatpakrepo_url.replace(/\.flatpakrepo$/, ".gpg"), text: "Download the public key" }),
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Download a backup of the secret key", onclick: function () {
+          el("a", { class: "btn btn--xs", href: info.urls.flatpakrepo_url.replace(/\.flatpakrepo$/, ".gpg"), text: "Download the public key" }),
+          el("button", { type: "button", class: "btn btn--xs", text: "Download a backup of the secret key", onclick: function () {
             call("GET", "/api/v1/repo/key/secret").then(function (d) {
               var blob = new Blob([d.armored], { type: "application/pgp-keys" });
               var a = el("a", { href: URL.createObjectURL(blob), download: "flatout-signing-key-" + d.fingerprint.slice(-8) + ".asc" });
@@ -933,7 +933,7 @@
           el("p", { class: "setting-label", text: "Or use a key you have" }),
           el("label", { class: "field" }, [el("span", { class: "field-label", text: "Secret key, without a passphrase" }), armored]),
           el("p", { class: "hint" }, ["Export it with ", el("code", { text: "gpg --armor --export-secret-keys <id>" }), "."]),
-          el("button", { type: "button", class: "btn btn--ghost", text: "Import the key", onclick: function () {
+          el("button", { type: "button", class: "btn", text: "Import the key", onclick: function () {
             call("POST", "/api/v1/repo/key", { action: "import", armored: armored.value }).then(function () {
               F.toast("Key imported");
               loadRepo();
@@ -955,7 +955,7 @@
           el("p", { class: "setting-label", text: replace ? "Replace it with the key your app trusts" : "Or use the key your app has" }),
           el("label", { class: "field" }, [el("span", { class: "field-label", text: "Private key" }), key]),
           el("p", { class: "hint" }, ["Export it on your Mac with Sparkle's ", el("code", { text: "generate_keys -x key.txt" }), "."]),
-          el("button", { type: "button", class: "btn btn--ghost", text: "Import the key", onclick: function () {
+          el("button", { type: "button", class: "btn", text: "Import the key", onclick: function () {
             if (replace && !confirm("Mac and Windows apps refuse updates signed with a key other than the one built into them. Replace the key and sign every published Mac and Windows build with the new one?")) return;
             call("POST", "/api/v1/sparkle/key", { action: "import", key: key.value, replace: replace }).then(function (d) {
               F.toast(d.job ? "Key imported. Signing the Mac and Windows builds with it" : "Key imported");
@@ -982,7 +982,7 @@
        ["Beta appcast", sp.beta_appcast_url]].forEach(function (p) {
         dl.appendChild(el("dt", { text: p[0] }));
         dl.appendChild(el("dd", {}, [el("code", { text: p[1] }), " ",
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
+          el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
       });
       dl.appendChild(el("dd", { class: "hint addresses-note", text: "The beta appcast lists stable and beta builds together: point a beta build at it, or switch to it in the app for people who want betas." }));
       sparklePanel.appendChild(dl);
@@ -990,7 +990,7 @@
         el("p", { class: "setting-label", text: "In your app's Info.plist" }),
         el("div", { class: "pkg-command-box" }, [
           el("pre", { text: sp.info_plist }),
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(sp.info_plist); } })
+          el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(sp.info_plist); } })
         ])
       ]));
       // The same key signs Windows builds; WinSparkle takes it from the
@@ -1002,7 +1002,7 @@
         [["Appcast (FeedURL)", ws.appcast_url], ["Beta appcast", ws.beta_appcast_url]].forEach(function (p) {
           wdl.appendChild(el("dt", { text: p[0] }));
           wdl.appendChild(el("dd", {}, [el("code", { text: p[1] }), " ",
-            el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
+            el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
         });
         sparklePanel.appendChild(wdl);
         [["In your app's resource file (.rc)", ws.resource], ["Or in code", ws.calls]].forEach(function (b) {
@@ -1010,7 +1010,7 @@
             el("p", { class: "setting-label", text: b[0] }),
             el("div", { class: "pkg-command-box" }, [
               el("pre", { text: b[1] }),
-              el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(b[1]); } })
+              el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(b[1]); } })
             ])
           ]));
         });
@@ -1019,7 +1019,7 @@
         sparklePanel.appendChild(el("p", { class: "hint", text: "7-Zip isn't installed where Flatout runs, so a disk image's build number can't be read: give it when uploading one, or run Flatout from its Docker image." }));
       }
       sparklePanel.appendChild(el("div", { class: "row-actions" }, [
-        el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Download a backup of the private key", onclick: function () {
+        el("button", { type: "button", class: "btn btn--xs", text: "Download a backup of the private key", onclick: function () {
           call("GET", "/api/v1/sparkle/key/secret").then(function (d) {
             var blob = new Blob([d.key + "\n"], { type: "text/plain" });
             var a = el("a", { href: URL.createObjectURL(blob), download: "sparkle-private-key.txt" });
@@ -1045,7 +1045,7 @@
         if (!p[1]) return;
         dl.appendChild(el("dt", { text: p[0] }));
         dl.appendChild(el("dd", {}, [el("code", { text: p[1] }), " ",
-          el("button", { type: "button", class: "btn btn--ghost btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
+          el("button", { type: "button", class: "btn btn--xs", text: "Copy", onclick: function () { copy(p[1]); } })]));
       });
       if (!info.app_id) dl.appendChild(el("dd", { class: "hint addresses-note", text: "The install files appear once a release is uploaded, or an app ID is set under Repository > App." }));
     };
@@ -1204,7 +1204,7 @@
       })));
       if (!cut) return;
       wrap.after(el("p", { class: "table-more", id: id + "-more" }, [
-        el("button", { type: "button", class: "btn btn--ghost btn--xs",
+        el("button", { type: "button", class: "btn btn--xs",
                        text: expanded[id] ? "Show the first " + limit : "Show all " + fmt(rowsOf.length),
                        onclick: function () {
                          expanded[id] = !expanded[id];
