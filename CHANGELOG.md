@@ -6,6 +6,8 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+## [2.29.0] — 2026-12-17
+
 ### Changed
 - The admin's look now comes from the Hyprlab UI kit, shared with the other Hyprlab apps: field labels in sentence case, 38px fields with 14px text, the kit's segmented controls and dropdown arrows, a neutral fill under the account card, and a sign-in page without a card around it. Color values in Design are set in a monospace font. The public site is unchanged.
 
