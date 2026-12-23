@@ -10,10 +10,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # dpkg-deb, already in the base image, reads Debian packages for the apt one.
 # zsync's zsyncmake makes the files AppImage updaters check. 7-Zip reads a
 # Mac disk image's Info.plist; msitools' msiinfo reads a Windows installer
-# package's version. No recommended packages: the repository tools need none
+# package's version; squashfs-tools' unsquashfs reads a snap's
+# snap.yaml. No recommended packages: the repository tools need none
 # of the desktop integration that would come with them.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends flatpak ostree gnupg rpm createrepo-c zsync 7zip msitools \
+    && apt-get install -y --no-install-recommends flatpak ostree gnupg rpm createrepo-c zsync 7zip msitools squashfs-tools \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

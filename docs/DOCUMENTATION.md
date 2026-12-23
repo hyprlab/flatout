@@ -408,7 +408,7 @@ domain; until then Flatout uses the address each request arrives on.
 ## Packages
 
 Beside the Flatpak repository, Flatout keeps a dnf repository for RPMs, an apt
-repository for Debian packages, AppImages that update from the site, Mac apps
+repository for Debian packages, snaps, AppImages that update from the site, Mac apps
 with a Sparkle appcast, Windows apps with a WinSparkle appcast, and a place for
 any other file people download, such as a tarball. Each has a stable and a beta channel, like releases. Installs
 that add the dnf or apt repository get every later version through their
@@ -427,6 +427,8 @@ is comes from its first bytes:
   `Packages` and `Release` itself and signs them (`InRelease` and
   `Release.gpg`). Each channel is a suite: `stable` and `beta`, with one
   component, `main`.
+- **A snap** is read with `unsquashfs` and offered with the commands that
+  install it (see [Snaps](#snaps)).
 - **An AppImage** is told where its updates are, and gets a zsync file for
   updaters to check (see [AppImages](#appimages)).
 - **A Mac app**, a `.dmg`, a `.pkg`, or a `.zip` or tarball with the `.app`
@@ -447,6 +449,9 @@ is comes from its first bytes:
 | `/deb/` | The apt archive: `dists/<channel>/` and `pool/<channel>/` |
 | `/deb/<remote>.gpg` | The signing key, for a `Signed-By` of your own |
 | `/download/<name>-<arch>.rpm`, `.deb` | The newest package (`<name>-beta-<arch>` for the beta) |
+| `/download/<name>-<arch>.snap` | The newest snap (`<name>-beta-<arch>` for the beta), by snapd's name for the machine (`amd64`) or its own (`x86_64`) |
+| `/snap/<remote>.json`, `/snap/<remote>-beta.json` | The newest snap for each architecture, for an installed one to compare itself with |
+| `/snap/<id>/<file>` | One version of a snap, which that feed names |
 | `/download/<file>`, `/download/beta/<file>` | The newest AppImage, Mac or Windows app, or other file |
 | `/download/<file>.zsync`, `/download/beta/<file>.zsync` | The newest AppImage's zsync file, which installed copies check for updates (the beta's gives the release once that is newer) |
 | `/appimage/<id>/<file>` | One version of an AppImage, and its own `.zsync` beside it |
@@ -501,6 +506,45 @@ Windows app is copied as it is, signature and all.
 Changing the signing key signs every RPM and every index again with the new
 one. Installs that added the repository have to fetch the new key, as with
 Flatpak.
+
+### Snaps
+
+snapd takes updates from Canonical's store and from nowhere else. A snap
+published here is downloaded and installed by hand, with the flag for a snap
+the store hasn't checked:
+
+```sh
+curl -fLO https://app.example.org/download/myapp-amd64.snap
+sudo snap install --dangerous ./myapp-amd64.snap
+```
+
+The same commands install the next version over it, once the app is closed:
+snapd won't replace a running one. Its data and its connected interfaces stay.
+The install dialog on the site shows these commands, with `$(uname -m)` in
+place of the architecture when there is a build for more than one, and
+`--classic` for a classic snap.
+
+**Interfaces.** snapd connects the harmless interfaces itself and leaves the
+rest to the user. List those the app needs, one per line, under Content >
+Install dialog > Snap > Interfaces to connect, such as
+`password-manager-service`. Each becomes a `sudo snap connect` command after
+the install.
+
+**Updates.** `/snap/<remote>.json` lists the newest snap for each
+architecture, with its version, address, size and SHA-256. An app can check it
+and tell its user that a new version is out; the checks count as installs under
+Statistics. The beta's feed gives the release once that is newer.
+
+```json
+{"name": "myapp", "channel": "stable", "files": [
+  {"arch": "amd64", "version": "1.2.0", "channel": "stable", "confinement": "strict",
+   "url": "https://app.example.org/snap/12/myapp_1.2.0_amd64.snap",
+   "size": 14680064, "sha256": "…", "published_at": "2026-12-22T10:00:00Z"}]}
+```
+
+Build one snap per architecture. The name, version and architecture come from
+its `meta/snap.yaml`, and a beta's version may be written `1.3.0-beta.1`,
+which ranks before `1.3.0`.
 
 ### AppImages
 
@@ -761,7 +805,7 @@ curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
 Several files of one version can go in a loop:
 
 ```sh
-for file in myapp-1.2.0-1.x86_64.rpm myapp_1.2.0_amd64.deb MyApp-1.2.0-x86_64.AppImage MyApp-1.2.0.dmg; do
+for file in myapp-1.2.0-1.x86_64.rpm myapp_1.2.0_amd64.deb myapp_1.2.0_amd64.snap MyApp-1.2.0-x86_64.AppImage MyApp-1.2.0.dmg; do
   curl -fsS -H "Authorization: Bearer $FLATOUT_TOKEN" \
     -F file=@"$file" -F channel=stable \
     https://app.example.org/api/v1/packages
@@ -825,7 +869,7 @@ live site and the repository, never the draft, with every address absolute:
 | `source_url` | The GitHub, GitLab or Codeberg repository: the app's source code link, else the first such address among the links and the hero's buttons |
 | `releases` | `stable` and `beta`: the newest `version` in any format and its `published_at`, or null |
 | `recent` | The six most recently published versions on either channel, with `channel`, `published_at` and `notes_md` |
-| `formats` | The formats with a live build: `flatpak`, `appimage`, `deb`, `rpm`, `macos`, `windows`, `files` |
+| `formats` | The formats with a live build: `flatpak`, `appimage`, `deb`, `rpm`, `snap`, `macos`, `windows`, `files` |
 | `features` | The first feature cards section's cards, up to 12: `title`, `body_md`, `icon`, `color` |
 | `pages` | Every published page's `title` and `url` |
 | `updated_at` | When the site was last published |
@@ -899,7 +943,8 @@ writes and apt does daily on most systems, so Installs by format shows the
 installs checking each repository today and on the busiest day of the week.
 An AppImage fetches its zsync file when its updater checks, a Mac app its
 Sparkle appcast and a Windows app its WinSparkle appcast, once a day by
-default, which count the same way. Each package and file also counts its
+default, which count the same way, and so does a snap whose app checks the
+snap feed. Each package and file also counts its
 downloads, by dnf, apt, AppImage updaters, Sparkle and WinSparkle or from the
 site, in the releases view below the chart.
 

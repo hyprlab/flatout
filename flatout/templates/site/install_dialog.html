@@ -4,7 +4,7 @@
     version and size beside it, so nobody has to say which machine they
     have. Every address comes from the repository (releases.public_info), so
     it follows the uploads. The dnf and apt
-    repositories, AppImages, Mac and Windows apps and other downloads
+    repositories, snaps, AppImages, Mac and Windows apps and other downloads
     (packages.public_info) are methods too, each shown once something is
     published there. site.js chooses the Mac app first for a visitor on a
     Mac, and the Windows app for one on Windows.
@@ -46,11 +46,12 @@
 {#- Switches added after a site was first saved aren't in its document: on. #}
 {%- if pk.rpm[channel] and conf.get('rpm_method', true) %}{% set _ = methods.append('rpm') %}{% endif %}
 {%- if pk.deb[channel] and conf.get('deb_method', true) %}{% set _ = methods.append('deb') %}{% endif %}
+{%- if pk.snap[channel] and conf.get('snap_method', true) %}{% set _ = methods.append('snap') %}{% endif %}
 {%- if pk.appimage[channel] and conf.get('appimage_method', true) %}{% set _ = methods.append('appimage') %}{% endif %}
 {%- if pk.macos[channel] and conf.get('macos_method', true) %}{% set _ = methods.append('macos') %}{% endif %}
 {%- if pk.windows[channel] and conf.get('windows_method', true) %}{% set _ = methods.append('windows') %}{% endif %}
 {%- if pk.files[channel] and conf.get('files_method', true) %}{% set _ = methods.append('files') %}{% endif %}
-{%- set pkg_version = (pk.rpm[channel] or pk.deb[channel] or pk.appimage[channel]|first or pk.macos[channel]|first or pk.windows[channel]|first or {}).get('version') %}
+{%- set pkg_version = (pk.rpm[channel] or pk.deb[channel] or pk.snap[channel] or pk.appimage[channel]|first or pk.macos[channel]|first or pk.windows[channel]|first or {}).get('version') %}
 {#- The AppImages' machines, as a package's, when every one says its own. -#}
 {%- set ai_downloads = {} %}
 {%- for f in pk.appimage[channel] %}{% set _ = ai_downloads.update({f.arch or '': f.url}) %}{% endfor %}
@@ -84,7 +85,7 @@
 {%- else %}
 {%- if m in ('ref', 'repo') %}{% set _ = built.extend(arches) %}
 {%- elif m == 'bundle' %}{% set _ = built.extend(bundle_arches) %}
-{%- elif m in ('rpm', 'deb') %}{% set _ = built.extend(built_for(pk[m][channel]).split() or ['x86_64', 'aarch64']) %}
+{%- elif m in ('rpm', 'deb', 'snap') %}{% set _ = built.extend(built_for(pk[m][channel]).split() or ['x86_64', 'aarch64']) %}
 {%- elif m == 'appimage' %}{% set _ = built.extend(ai_downloads.keys()) %}
 {%- elif m == 'windows' %}{% for f in pk.windows[channel] %}{% set _ = built.append(f.arch) %}{% endfor %}{% endif %}
 {%- set order = ['x86_64', 'aarch64'] + (built|reject('in', ['x86_64', 'aarch64'])|unique|sort|list) %}
@@ -238,6 +239,16 @@
       {{ package_files(pk.deb[channel]) }}
       {{ below('deb') }}
       {{ tips('deb', deb_cmd) }}
+    </section>
+    {%- endif %}
+    {%- if 'snap' in methods %}
+    {%- set snap_cmd = ([pk.snap.beta_install_command if beta else pk.snap.install_command] + s.snap_connect(pk.snap[channel].name, conf.get('snap_connect')))|join('\n') %}
+    <section class="how" data-method="snap"{% if methods|first != 'snap' %} hidden{% endif %}>
+      {{ above('snap') }}
+      {{ copy_box('install-cmd-snap', snap_cmd, true) }}
+      {{ package_files(pk.snap[channel]) }}
+      {{ below('snap') }}
+      {{ tips('snap', snap_cmd) }}
     </section>
     {%- endif %}
     {%- if 'appimage' in methods %}

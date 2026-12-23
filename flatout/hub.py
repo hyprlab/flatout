@@ -263,7 +263,7 @@ def projects(base: str) -> list[dict]:
 FORGE_RE = re.compile(r"^https?://(?:www\.)?(github\.com|gitlab\.com|codeberg\.org)/([^/\s?#]+)/([^/\s?#]+)", re.I)
 FORGE_NOT_OWNERS = {"sponsors", "orgs", "users", "settings", "marketplace", "features", "topics", "explore",
                     "about", "login", "apps", "collections", "events", "trending", "dashboard", "groups", "help"}
-FORMATS = ("flatpak", "appimage", "deb", "rpm", "macos", "windows", "files")
+FORMATS = ("flatpak", "appimage", "deb", "rpm", "snap", "macos", "windows", "files")
 STATUS_NAMES = {"published": "live"}
 FEATURES_KEPT = 12
 RECENT_KEPT = 6

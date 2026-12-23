@@ -1,8 +1,8 @@
 """Packages: the dnf and apt repositories, and other downloads.
 
 Beside the Flatpak repository, Flatout publishes RPMs in a dnf repository,
-Debian packages in an apt repository, AppImages that update themselves from
-here, Mac apps that update themselves with Sparkle (sparkle.py), Windows
+Debian packages in an apt repository, snaps with a feed that says which is
+newest (snap.py), AppImages that update themselves from here, Mac apps that update themselves with Sparkle (sparkle.py), Windows
 apps that update themselves with WinSparkle (windows.py), and any other file
 (a tarball) as a plain download, each on the stable and beta channels.
 Packages are signed with the repository's own key, Mac and Windows apps with
@@ -15,6 +15,7 @@ Layout under DATA_DIR/packages:
     rpm/<channel>/repodata/   createrepo_c's index            } a dnf baseurl
     deb/pool/<channel>/       the Debian packages             } /deb/, an apt archive
     deb/dists/<channel>/      Packages, Release, InRelease    } with a suite per channel
+    snap/<channel>/<id>/      a snap                                   } /snap/<id>/
     appimage/<channel>/<id>/  an AppImage and its .zsync               } /appimage/<id>/
     macos/<channel>/<id>/     a Mac app: .dmg, .zip, .pkg or a tarball } /macos/<id>/
     windows/<channel>/<id>/   a Windows app: .exe or .msi              } /windows/<id>/
@@ -24,7 +25,8 @@ How an upload is published:
 
 1. Its first bytes say what it is. An RPM is read with ``rpm -qp`` and signed
    with ``rpmsign``, so dnf's gpgcheck holds whoever built it; a Debian
-   package is read with ``dpkg-deb``. An AppImage gets update information
+   package is read with ``dpkg-deb``, and a snap with ``unsquashfs``
+   (snap.py). An AppImage gets update information
    pointing here and a zsync file (appimage.py). A Mac app's Info.plist
    gives its build number, and the file is signed for Sparkle (sparkle.py).
    A Windows app's version resource or Property table gives its version,
@@ -45,6 +47,7 @@ How an upload is published:
 Neither dnf nor apt moves an install to an older version, so there is no
 rollback as with Flatpak: withdrawing a bad version keeps new installs from
 getting it, and installed copies stay on it until a newer one is published.
+A snap is installed by hand each time, so the same holds for it.
 AppImage updaters compare checksums, not versions, so for an AppImage
 withdrawing is a rollback: installed copies go back to the one before.
 Sparkle and WinSparkle, like dnf and apt, only ever move to a newer build.
@@ -65,15 +68,15 @@ from urllib.parse import unquote, urlparse
 
 from flask import current_app
 
-from . import appimage, releases, repo, sparkle, windows
+from . import appimage, releases, repo, snap, sparkle, windows
 from .models import Package, db, get_setting, int_setting, utcnow
 from .repo import RepoError
 
-FORMATS = ("rpm", "deb", "appimage", "macos", "windows", "file")
-FORMAT_NAMES = {"rpm": "RPM", "deb": "Debian", "appimage": "AppImage", "macos": "macOS", "windows": "Windows",
-                "file": "File"}
+FORMATS = ("rpm", "deb", "snap", "appimage", "macos", "windows", "file")
+FORMAT_NAMES = {"rpm": "RPM", "deb": "Debian", "snap": "Snap", "appimage": "AppImage", "macos": "macOS",
+                "windows": "Windows", "file": "File"}
 DOWNLOADS = ("appimage", "macos", "windows", "file")   # served as they are, under a name of their own
-VERSIONED = ("rpm", "deb", "macos", "windows")         # ranked by their own version; one version is one file
+VERSIONED = ("rpm", "deb", "snap", "macos", "windows")   # ranked by their own version; one version is one file
 IN_REPO = ("live", "superseded")
 KEPT = 3            # versions of each package kept per channel, unless set (packages_kept)
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~-]{0,200}$")
@@ -101,9 +104,9 @@ def deb_dir() -> Path:
 def tools() -> dict:
     """Which formats can be published here. Plain files need nothing."""
     have = {name: shutil.which(name) is not None
-            for name in ("rpm", "rpmsign", "createrepo_c", "dpkg-deb", "gpg", "zsyncmake", "msiinfo")}
+            for name in ("rpm", "rpmsign", "createrepo_c", "dpkg-deb", "gpg", "zsyncmake", "msiinfo", "unsquashfs")}
     return {"rpm": have["rpm"] and have["rpmsign"] and have["createrepo_c"] and have["gpg"],
-            "deb": have["dpkg-deb"] and have["gpg"], "appimage": have["zsyncmake"],
+            "deb": have["dpkg-deb"] and have["gpg"], "snap": have["unsquashfs"], "appimage": have["zsyncmake"],
             # Mac apps publish anywhere; reading a disk image's version takes 7-Zip.
             "dmg": sparkle.seven_zip() is not None,
             # So do Windows programs; reading an installer package takes msiinfo.
@@ -121,6 +124,9 @@ def not_ready(fmt: str, path: Path | None = None, filename: str = "") -> str | N
             return ("msiinfo (from msitools) isn't installed here, so a Windows installer package can't be read. "
                     "Run Flatout from its Docker image.")
         return None
+    if fmt == "snap":
+        return None if tools()["snap"] else \
+            "unsquashfs (from squashfs-tools) isn't installed here. Run Flatout from its Docker image."
     if fmt == "appimage":
         return None if tools()["appimage"] else \
             "zsyncmake (from zsync) isn't installed here. Run Flatout from its Docker image."
@@ -133,7 +139,7 @@ def not_ready(fmt: str, path: Path | None = None, filename: str = "") -> str | N
 
 
 def sniff(path: Path, filename: str = "") -> str:
-    """rpm, deb, appimage, macos, windows, flatpak or file, from the first
+    """rpm, deb, snap, appimage, macos, windows, flatpak or file, from the first
     bytes (and, for a Flatpak bundle, which has no magic number of its own,
     the name). A zip or a tarball is a Mac app when it holds one
     (sparkle.sniff); a program or an installer package for Windows says so
@@ -146,6 +152,8 @@ def sniff(path: Path, filename: str = "") -> str:
         return "rpm"
     if head[:8] == b"!<arch>\n" and head[8:21] == b"debian-binary":
         return "deb"
+    if snap.sniff(head, filename):
+        return "snap"
     if filename.lower().endswith(".flatpak"):
         return "flatpak"
     if windows.sniff(path, filename):
@@ -292,6 +300,8 @@ def newest_first(rows: list[Package]) -> list[Package]:
             result = compare_rpm(x.evr, y.evr)
         elif x.format == "deb":
             result = compare_deb(x.evr, y.evr)
+        elif x.format == "snap":
+            result = compare_deb(snap.sort_key(x.evr), snap.sort_key(y.evr))
         elif x.format in ("macos", "windows"):
             result = sparkle.compare(x.evr, y.evr)
         else:
@@ -408,9 +418,7 @@ def _target(pkg: Package, filename: str) -> str:
         return f"rpm/{pkg.channel}/packages/{filename}"
     if pkg.format == "deb":
         return f"deb/pool/{pkg.channel}/{filename}"
-    if pkg.format == "appimage":
-        return f"appimage/{pkg.channel}/{pkg.id}/{filename}"
-    if pkg.format in ("macos", "windows"):
+    if pkg.format in ("snap", "appimage", "macos", "windows"):
         return f"{pkg.format}/{pkg.channel}/{pkg.id}/{filename}"
     return f"files/{pkg.channel}/{pkg.id}/{filename}"
 
@@ -428,6 +436,9 @@ def _clash(pkg: Package) -> None:
     if other and pkg.format == "windows":
         raise RepoError(f"Version {pkg.evr} of {pkg.name} is already on the {pkg.channel} channel. WinSparkle only "
                         "installs a higher version: build it with a new one, or withdraw the one there first.")
+    if other and pkg.format == "snap":
+        raise RepoError(f"{pkg.name} {pkg.evr} ({pkg.arch}) is already on the {pkg.channel} channel. Build it with a "
+                        "new version, or withdraw the one there first.")
     if other:
         raise RepoError(f"{pkg.name} {pkg.evr} ({pkg.arch}) is already in the {pkg.channel} repository. "
                         "Build it with a new version or release number, or withdraw the one there first.")
@@ -456,10 +467,10 @@ def _remove_file(pkg: Package) -> None:
     if pkg.path:
         path = root() / pkg.path
         path.unlink(missing_ok=True)
-        if pkg.format in DOWNLOADS:
+        if pkg.format in DOWNLOADS or pkg.format == "snap":
             path.with_name(path.name + ".zsync").unlink(missing_ok=True)
             try:
-                path.parent.rmdir()   # files/<channel>/<id>/, appimage/<channel>/<id>/
+                path.parent.rmdir()   # files/<channel>/<id>/, snap/<channel>/<id>/
             except OSError:
                 pass
 
@@ -555,6 +566,8 @@ def publish_upload(pkg: Package, src: Path, original: str, log: list, base: str 
         info = read_rpm(src)
     elif fmt == "deb":
         info = read_deb(src)
+    elif fmt == "snap":
+        info = snap.read(src)
     elif fmt == "macos":
         info = _read_mac(pkg, src, original, log)
     elif fmt == "windows":
@@ -655,6 +668,9 @@ def withdraw(pkg: Package, log: list) -> None:
     elif was_live and pkg.format == "windows":
         log.append(f"Windows installs of {pkg.version} keep it until a newer version is published; WinSparkle "
                    "never goes back to an older one." + (f" New downloads get {head.version}." if head else ""))
+    elif was_live and pkg.format == "snap":
+        log.append(f"Installed copies keep {pkg.version} until somebody installs another." +
+                   (f" New installs get {head.version}." if head else ""))
     elif was_live and pkg.format != "file":
         tool = "dnf" if pkg.format == "rpm" else "apt"
         log.append(f"Installed copies keep {pkg.version} until a newer version is published; {tool} doesn't "
@@ -819,9 +835,13 @@ def find_download(name: str) -> Package | None:
     if found:
         return found
     stem, dot, fmt = name.rpartition(".")
-    if not dot or fmt not in ("rpm", "deb"):
+    if not dot or fmt not in ("rpm", "deb", "snap"):
         return None
     pkg_name, _, arch = stem.rpartition("-")
+    if fmt == "snap":
+        # By the machine's own name too (hylki-x86_64.snap), so one command
+        # with $(uname -m) fits every machine.
+        arch = snap.MACHINES.get(arch, arch)
     found = live.filter(Package.format == fmt, Package.channel == "stable", Package.name == pkg_name,
                         Package.arch == arch).first()
     if found is None and pkg_name.endswith("-beta"):
@@ -854,6 +874,14 @@ def _summary(rows: list[Package], base: str) -> dict | None:
                    "file": os.path.basename(r.path or "") or download_name(r), "version": r.version, "size": r.size}
                   for r in sorted(main, key=lambda r: _arch_key(r.arch))],
     }
+
+
+def _snap_command(rows: list[Package], base: str) -> str | None:
+    """The commands that install the snap `_summary` describes."""
+    if not rows:
+        return None
+    name = _summary(rows, base)["name"]
+    return snap.install_command(base, sorted((r for r in rows if r.name == name), key=lambda r: _arch_key(r.arch)))
 
 
 def public_info(base: str, remote: str) -> dict:
@@ -898,6 +926,14 @@ def public_info(base: str, remote: str) -> dict:
             "repo_url": f"{base}/deb",
             "sources_url": f"{base}/deb/{remote}.sources", "beta_sources_url": f"{base}/deb/{remote}-beta.sources",
             "key_url": f"{base}/deb/{remote}.gpg",
+        },
+        "snap": {
+            channel: _summary(rows("snap", channel), base) for channel in releases.CHANNELS
+        } | {
+            "install_command": _snap_command(rows("snap", "stable"), base),
+            "beta_install_command": _snap_command(rows("snap", "beta"), base),
+            "feed_url": f"{base}/snap/{snap.feed_name(remote)}",
+            "beta_feed_url": f"{base}/snap/{snap.feed_name(remote, 'beta')}",
         },
         "appimage": {"stable": files("stable", "appimage"), "beta": files("beta", "appimage")},
         "macos": {"stable": files("stable", "macos"), "beta": files("beta", "macos"),

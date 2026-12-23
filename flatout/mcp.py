@@ -26,7 +26,7 @@ bp = Blueprint("mcp", __name__)
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 INSTRUCTIONS = """Flatout runs a Flatpak app's homepage and its Flatpak repository, and beside it
-a dnf repository for RPMs, an apt repository for Debian packages, AppImages, Mac apps
+a dnf repository for RPMs, an apt repository for Debian packages, snaps, AppImages, Mac apps
 with a Sparkle appcast, Windows apps with a WinSparkle appcast, and other downloads.
 
 The site is one JSON document with a draft and a live copy. Every change goes to
@@ -170,14 +170,14 @@ TOOLS = {
                          "POST", "/versions/withdraw", "*", False, True),
     "end_channel": ("Retire a channel: installed copies are told no more updates will come.",
                     _obj({"channel": CHANNEL, "message": S}, ["channel"]), "POST", "/channels/{channel}/end", "*", False, True),
-    "list_packages": ("RPM and Debian packages, AppImages, Mac and Windows apps and other files, newest first.",
-                      _obj({"format": {"type": "string", "enum": ["rpm", "deb", "appimage", "macos", "windows", "file"]}, "channel": CHANNEL, "limit": I}),
+    "list_packages": ("RPM and Debian packages, snaps, AppImages, Mac and Windows apps and other files, newest first.",
+                      _obj({"format": {"type": "string", "enum": ["rpm", "deb", "snap", "appimage", "macos", "windows", "file"]}, "channel": CHANNEL, "limit": I}),
                       "GET", "/packages?format={format}&channel={channel}&limit={limit}", None, True, False),
     "get_package": ("One package or file, with the log of its newest job.", _obj({"id": I}, ["id"]),
                     "GET", "/packages/{id}", None, True, False),
-    "upload_package_from_url": ("Have Flatout download an .rpm, a .deb, an AppImage, a Mac or Windows app or another "
+    "upload_package_from_url": ("Have Flatout download an .rpm, a .deb, a .snap, an AppImage, a Mac or Windows app or another "
                                 "file and publish it on a channel: an RPM in the dnf repository and a Debian package "
-                                "in the apt repository, signed; an AppImage set to update from this site, under its "
+                                "in the apt repository, signed; a snap in the feed an installed one checks; an AppImage set to update from this site, under its "
                                 "file name without the version; a Mac app (.dmg, .pkg, or a .zip or tarball with an .app) "
                                 "signed for Sparkle and listed in the appcast; a Windows app (.exe or .msi) signed for "
                                 "WinSparkle and listed in its appcast; anything else as a download, under "
@@ -197,7 +197,7 @@ TOOLS = {
                          "since Sparkle and WinSparkle never go back.",
                          _obj({"id": I}, ["id"]), "POST", "/packages/{id}/withdraw", "*", False, True),
     "promote_packages": ("Copy the newest packages and files of one channel to another, usually beta to stable.",
-                         _obj({"from": CHANNEL, "to": CHANNEL, "format": {"type": "string", "enum": ["rpm", "deb", "appimage", "macos", "windows", "file"]},
+                         _obj({"from": CHANNEL, "to": CHANNEL, "format": {"type": "string", "enum": ["rpm", "deb", "snap", "appimage", "macos", "windows", "file"]},
                                "notes": S}), "POST", "/packages/promote", "*", False, False),
     "get_job": ("A repository job's status and log.", _obj({"id": I}, ["id"]), "GET", "/jobs/{id}", None, True, False),
     "get_repository": ("The repository: the app ID, install addresses, signing key and settings, the Sparkle key "

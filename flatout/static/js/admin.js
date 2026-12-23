@@ -294,7 +294,7 @@
   // /releases and everything else to /packages.
   var releasesPage = document.getElementById("releases-page");
   if (releasesPage) {
-    var FORMAT = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
+    var FORMAT = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", snap: "Snap", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
     var rows = document.getElementById("release-rows");
     var tiles = document.getElementById("channel-tiles");
     var pollTimer = null;
@@ -373,7 +373,7 @@
     var asItem = function (r, kind) {
       var fmt = kind === "release" ? "flatpak" : r.format;
       var name = kind === "release" ? "Flatpak" :
-        r.format === "rpm" || r.format === "deb" ? (r.name ? r.name + " (" + FORMAT[r.format] + ")" : FORMAT[r.format]) :
+        r.format === "rpm" || r.format === "deb" || r.format === "snap" ? (r.name ? r.name + " (" + FORMAT[r.format] + ")" : FORMAT[r.format]) :
         r.name || FORMAT[r.format] || "File";
       return { kind: kind, fmt: fmt, name: name, arch: r.arch, r: r,
                url: "/api/v1/" + (kind === "release" ? "releases/" : "packages/") + r.id,
@@ -392,6 +392,7 @@
       var out = [];
       if (has("flatpak")) out.push("Flatpak installs go back to the build before it when they next update; a channel with no build before it loses that architecture.");
       if (has("rpm") || has("deb")) out.push("Installed packages keep this version until a newer one is published, since dnf and apt don't go back on their own; new installs get the one before.");
+      if (has("snap")) out.push("Installed snaps keep this version until somebody installs another; new installs get the one before.");
       if (has("appimage")) out.push("AppImages go back to the version before when they next check for updates.");
       if (has("macos")) out.push("Macs keep this version until a newer build is published, since Sparkle doesn't go back; new downloads get the one before.");
       if (has("windows")) out.push("Windows installs keep this version until a newer one is published, since WinSparkle doesn't go back; new downloads get the one before.");
@@ -441,7 +442,7 @@
       var flat = repoInfo[channel], p = repoInfo.packages;
       var lines = [];
       if (flat) lines.push({ name: "Flatpak", version: flat.version, arches: flat.arches, at: flat.published_at });
-      [["rpm", "RPM"], ["deb", "Debian"]].forEach(function (f) {
+      [["rpm", "RPM"], ["deb", "Debian"], ["snap", "Snap"]].forEach(function (f) {
         var s = p[f[0]][channel];
         if (s) lines.push({ name: f[1], version: s.version, arches: s.arches, at: s.published_at });
       });
@@ -473,7 +474,7 @@
       var p = repoInfo.packages;
       var urls = [];
       if (repoInfo.beta) urls.push("/api/v1/releases/promote");
-      if (p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length) urls.push("/api/v1/packages/promote");
+      if (p.rpm.beta || p.deb.beta || p.snap.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length) urls.push("/api/v1/packages/promote");
       // One after the other. Each kind promotes on its own; one with
       // nothing new for stable says so, which only matters when none had.
       var errors = [];
@@ -660,10 +661,14 @@
             "sudo curl -fsSLo /etc/apt/sources.list.d/" + remote + (beta ? "-beta" : "") + ".sources " + (beta ? p.deb.beta_sources_url : p.deb.sources_url) +
             "\nsudo apt update && sudo apt install " + deb.name));
         }
+        if (p.snap[c[0]]) box.appendChild(commandBlock("Ubuntu and other systems with snapd" + c[1], beta ? p.snap.beta_install_command : p.snap.install_command));
       });
       var pairs = [];
       if (p.rpm.stable || p.rpm.beta) pairs.push(["dnf repository", p.rpm.stable ? p.rpm.repo_url : p.rpm.beta_repo_url], ["Its key", p.rpm.key_url]);
       if (p.deb.stable || p.deb.beta) pairs.push(["apt archive", p.deb.repo_url], ["Its key", p.deb.key_url]);
+      // What an installed snap can ask for the newest version.
+      if (p.snap.stable) pairs.push(["Snap feed", p.snap.feed_url]);
+      if (p.snap.beta) pairs.push(["Snap feed, beta", p.snap.beta_feed_url]);
       // What each AppImage carries as its update information.
       [["stable", ""], ["beta", ", beta"]].forEach(function (c) {
         p.appimage[c[0]].forEach(function (f) {
@@ -691,7 +696,7 @@
       channel: [["", "All"], ["stable", "Stable"], ["beta", "Beta"]],
       status: [["", "All"], ["publishing", "Publishing"], ["live", "Live"], ["earlier", "Earlier"],
                ["withdrawn", "Withdrawn"], ["failed", "Failed"]],
-      format: [["", "All"], ["flatpak", "Flatpak"], ["rpm", "RPM"], ["deb", "Debian"], ["appimage", "AppImage"], ["macos", "macOS"], ["windows", "Windows"], ["file", "File"]]
+      format: [["", "All"], ["flatpak", "Flatpak"], ["rpm", "RPM"], ["deb", "Debian"], ["snap", "Snap"], ["appimage", "AppImage"], ["macos", "macOS"], ["windows", "Windows"], ["file", "File"]]
     };
     var STATUS_GROUP = { queued: "publishing", processing: "publishing", live: "live", superseded: "earlier",
                          ended: "earlier", pruned: "earlier", withdrawn: "withdrawn", failed: "failed" };
@@ -775,6 +780,7 @@
       if (missing.length) cant.push("Flatpak bundles (" + missing.join(", ") + ")");
       if (!p.tools.rpm) cant.push("RPMs (rpm, rpmsign and createrepo_c)");
       if (!p.tools.deb) cant.push("Debian packages (dpkg-deb)");
+      if (!p.tools.snap) cant.push("Snaps (unsquashfs, from squashfs-tools)");
       if (!p.tools.appimage) cant.push("AppImages (zsyncmake)");
       if (!p.tools.msi) cant.push("Windows installer packages (msiinfo, from msitools)");
       if (cant.length) {
@@ -796,7 +802,7 @@
 
         tiles.innerHTML = "";
         var betaActions = [];
-        var betaLive = repoInfo.beta || p.rpm.beta || p.deb.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length;
+        var betaLive = repoInfo.beta || p.rpm.beta || p.deb.beta || p.snap.beta || p.appimage.beta.length || p.macos.beta.length || p.windows.beta.length || p.files.beta.length;
         if (betaLive) {
           betaActions.push(el("button", { type: "button", class: "btn btn--primary btn--xs", text: "Promote to stable",
             title: "Copy the beta's newest build of every format to stable, as it is", onclick: function () { promote(repoInfo); } }));
@@ -1239,8 +1245,8 @@
 
     // Installs by format: each format's busiest day of update checks this
     // week, as a share of all of them. One hue: the label names each bar.
-    var FORMAT_NAMES = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
-    var CHECKS_BY = { flatpak: "the Flatpak repository", rpm: "the dnf repository", deb: "the apt repository", appimage: "their zsync file",
+    var FORMAT_NAMES = { flatpak: "Flatpak", rpm: "RPM", deb: "Debian", snap: "Snap", appimage: "AppImage", macos: "macOS", windows: "Windows", file: "File" };
+    var CHECKS_BY = { flatpak: "the Flatpak repository", rpm: "the dnf repository", deb: "the apt repository", snap: "their feed", appimage: "their zsync file",
                       macos: "the Sparkle appcast", windows: "the WinSparkle appcast" };
     var drawFormats = function (s) {
       var panel = document.getElementById("stats-formats");
@@ -1284,7 +1290,7 @@
       var pk = s.packages;
       var present = [];
       if (s.releases.length || s.formats.some(function (f) { return f.format === "flatpak"; })) present.push("flatpak");
-      ["rpm", "deb", "appimage", "macos", "windows", "file"].forEach(function (f) {
+      ["rpm", "deb", "snap", "appimage", "macos", "windows", "file"].forEach(function (f) {
         if (pk.downloads.some(function (d) { return d.format === f; }) || s.formats.some(function (x) { return x.format === f; })) present.push(f);
       });
       if (statsFormat && present.indexOf(statsFormat) === -1) statsFormat = "";

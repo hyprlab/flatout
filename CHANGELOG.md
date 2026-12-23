@@ -6,6 +6,10 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Added
+- Snaps: upload a `.snap` for the stable or beta channel and Flatout offers it at `/download/<name>-<arch>.snap`, with a Snap tab in the site's install dialog, promotion, withdrawal and download counts like the other formats. snapd only updates snaps from Canonical's store, so each channel also has a feed, `/snap/<remote>.json`, that an app can check to say a new version is out.
+- Install dialog: Interfaces to connect lists the plugs snapd leaves unconnected, and the dialog adds a `snap connect` command for each.
+
 ## [2.29.1] — 2026-12-18
 
 ### Fixed

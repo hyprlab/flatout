@@ -21,8 +21,9 @@ flatout/
   icons.py         the icon set the editor offers
   releases.py      what the site reads about releases
   repo.py          the repository on disk and the flatpak/ostree/gpg commands
-  packages.py      the dnf and apt repositories, AppImages and other downloads:
+  packages.py      the dnf and apt repositories, snaps, AppImages and other downloads:
                    on disk, rpm/createrepo_c/dpkg-deb, and which version is live
+  snap.py          reading a snap's snap.yaml, the install commands, the feed
   appimage.py      an AppImage's update information, and its zsync file
   sparkle.py       Mac apps: reading their Info.plist, the Sparkle key and
                    signatures, the appcast
@@ -32,8 +33,8 @@ flatout/
   backup.py        encrypted backups of everything, and restoring one
   chunks.py        large files sent in pieces, for proxies that cap bodies
   serve.py         what clients fetch: /repo, install files, bundles, packages,
-                   AppImages and their zsync files, the Sparkle and
-                   WinSparkle appcasts
+                   snaps and their feed, AppImages and their zsync files, the
+                   Sparkle and WinSparkle appcasts
   stats.py         install numbers from repository traffic
   api.py           the JSON API under /api/v1, and its tokens
   openapi.py       the API's OpenAPI description, built from the code
@@ -136,6 +137,19 @@ the index is served by hash, which keeps a client between two updates
 consistent. Every RPM is signed with the repository's key on the way in, so
 one key in the `.repo` file covers packages and index alike. Package jobs go
 through the same job thread as Flatpak ones: one writer, one log.
+
+**Snaps are downloads with a feed.** snapd has one store built into it,
+Canonical's, and no way to add another, so there is no repository to write as
+for dnf and apt, and no signature it would check: a snap from anywhere else is
+installed with `snap install --dangerous`. The next version installs over it
+the same way and keeps its data and connected interfaces. What Flatout can add
+is knowing: `/snap/<remote>.json` lists the newest file for each architecture
+with its SHA-256, for the app to compare itself with, which also counts
+installs the way the other formats' update checks do. A snap is a squashfs
+image, so `unsquashfs -cat` reads its `meta/snap.yaml` without unpacking the
+rest. Versions are ranked with dpkg's rules with a hyphen before a letter read
+as `~`, since `1.4.0-beta.1` is how a snap writes a beta and snapd has no order
+of its own.
 
 **AppImages are told where to update from.** An AppImage names its update
 source in its own runtime, a 1024-byte ELF section, as `zsync|<address>`;
@@ -269,7 +283,7 @@ answer 503.
 | `DATA_DIR/staging/` | Scratch space for unpacking bundles |
 | `DATA_DIR/gnupg/` | The signing key |
 | `DATA_DIR/bundles/` | Uploaded bundles, for the download button |
-| `DATA_DIR/packages/` | The dnf repository (`rpm/`), the apt archive (`deb/`), AppImages and their zsync files (`appimage/`), Mac apps (`macos/`), other downloads (`files/`), and uploads waiting for their job (`incoming/`) |
+| `DATA_DIR/packages/` | The dnf repository (`rpm/`), the apt archive (`deb/`), snaps (`snap/`), AppImages and their zsync files (`appimage/`), Mac apps (`macos/`), other downloads (`files/`), and uploads waiting for their job (`incoming/`) |
 | `DATA_DIR/sparkle/` | The Sparkle key Mac builds are signed with |
 | `DATA_DIR/.secret_key`, `.stats_salt` | Generated secrets |
 | `DATA_DIR/backups/` | The newest backup made in Settings, waiting to be downloaded |

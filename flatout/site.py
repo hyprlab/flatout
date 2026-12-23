@@ -24,7 +24,7 @@ from .sanitize import sanitize_html, url_is_safe
 
 REVISIONS_KEPT = 100
 # What packages.public_info lists by channel, beside the Flatpak builds.
-PACKAGE_FORMATS = ("rpm", "deb", "appimage", "macos", "windows", "files")
+PACKAGE_FORMATS = ("rpm", "deb", "snap", "appimage", "macos", "windows", "files")
 
 
 # ———————————————————————————— Storage ————————————————————————————
@@ -200,9 +200,9 @@ class Renderer:
         self.repo = releases.public_info(doc, self.base)
         app = doc["app"]
         pk = self.repo["packages"]
-        newest_package = pk["rpm"]["stable"] or pk["deb"]["stable"] or (pk["macos"]["stable"] or pk["windows"]["stable"] or [{}])[0]
-        newest_beta = pk["rpm"]["beta"] or pk["deb"]["beta"] or (pk["appimage"]["beta"] or pk["macos"]["beta"]
-                                                                  or pk["windows"]["beta"] or pk["files"]["beta"] or [{}])[0]
+        newest_package = pk["rpm"]["stable"] or pk["deb"]["stable"] or pk["snap"]["stable"] or (pk["macos"]["stable"] or pk["windows"]["stable"] or [{}])[0]
+        newest_beta = pk["rpm"]["beta"] or pk["deb"]["beta"] or pk["snap"]["beta"] or (
+            pk["appimage"]["beta"] or pk["macos"]["beta"] or pk["windows"]["beta"] or pk["files"]["beta"] or [{}])[0]
         self.values = {
             "app_name": app["name"],
             "app_tagline": app["tagline"],
@@ -403,12 +403,17 @@ class Renderer:
         its first release with nothing to change."""
         return "beta" if not self.has_builds("stable") and self.has_builds("beta") else "stable"
 
+    def snap_connect(self, name: str, plugs: str | None) -> list[str]:
+        """The install dialog's `snap connect` commands (snap.py)."""
+        from .snap import connect_commands
+        return connect_commands(name, plugs or "")
+
     def newest_version(self, channel: str) -> str:
         """The newest version a channel has in any format, or ""."""
         from .releases import release_key
         pk = self.repo["packages"]
         found = [(self.repo[channel] or {}).get("version", "")]
-        found += [(pk[f][channel] or {}).get("version", "") for f in ("rpm", "deb")]
+        found += [(pk[f][channel] or {}).get("version", "") for f in ("rpm", "deb", "snap")]
         found += [x.get("version", "") for f in ("appimage", "macos", "windows", "files") for x in pk[f][channel]]
         found = [v for v in found if v]
         return max(found, key=release_key) if found else ""

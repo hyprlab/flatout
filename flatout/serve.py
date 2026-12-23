@@ -19,8 +19,16 @@ And what dnf and apt fetch (packages.py):
                                     the file that adds it, key included
     /deb/<remote>.gpg               the signing key, for a Signed-By of your own
     /download/<name>-<arch>.rpm, /download/<name>-<arch>.deb (-beta- for the beta)
+    /download/<name>-<arch>.snap    the newest snap, by snapd's name for the
+                                    machine (amd64) or its own (x86_64)
     /download/<file>, /download/beta/<file>
                                     the newest package, AppImage or other file
+
+And what a snap asks to learn of a newer version (snap.py):
+
+    /snap/<remote>.json, /snap/<remote>-beta.json
+                                    a channel's newest snap per machine
+    /snap/<id>/<file>               one version, which that feed names
 
 And what AppImage updaters fetch (appimage.py):
 
@@ -50,10 +58,10 @@ they always match the current key, address and app.
 import secrets
 from pathlib import Path
 
-from flask import Blueprint, Response, abort, current_app, request, send_file, send_from_directory
+from flask import Blueprint, Response, abort, current_app, jsonify, request, send_file, send_from_directory
 from werkzeug.http import parse_range_header
 
-from . import appimage, packages, releases, repo, site, sparkle, stats, windows
+from . import appimage, packages, releases, repo, site, snap, sparkle, stats, windows
 from .models import db
 
 bp = Blueprint("serve", __name__)
@@ -203,6 +211,8 @@ MAC_TYPES = {"dmg": "application/x-apple-diskimage", "zip": "application/zip", "
 
 
 def _mimetype(pkg) -> str | None:
+    if pkg.format == "snap":
+        return "application/vnd.snap"
     if pkg.format == "appimage":
         return "application/vnd.appimage"
     if pkg.format == "macos":
@@ -262,6 +272,27 @@ def appimage_file(package_id, filename):
     return resp
 
 
+@bp.route("/snap/<name>")
+def snap_feed(name):
+    """The newest snap of a channel, for an installed one to compare itself
+    with. Never cached, as the appcasts aren't."""
+    remote = releases.remote_name(site.get("live"))
+    channel = next((c for c in releases.CHANNELS if name == snap.feed_name(remote, c)), None)
+    found = snap.feed(channel, site.base_url()) if channel else None
+    if found is None:
+        abort(404)
+    stats.count("pkgcheck", f"snap-{channel}", client_address())
+    resp = jsonify(found)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@bp.route("/snap/<int:package_id>/<filename>")
+def snap_file(package_id, filename):
+    """One version of a snap, at the address the feed gives."""
+    return _build_file("snap", package_id, filename)
+
+
 @bp.route("/sparkle/<name>")
 def appcast(name):
     """The Sparkle feed a Mac app checks, for its channel. Never cached: it
@@ -303,7 +334,7 @@ def _build_file(fmt: str, package_id: int, filename: str) -> Response:
     if pkg is None or pkg.format != fmt or pkg.status not in packages.IN_REPO or not pkg.path \
             or filename != Path(pkg.path).name:
         abort(404)
-    # Sparkle and WinSparkle resume an interrupted download with a range;
+    # Sparkle, WinSparkle and curl resume an interrupted download with a range;
     # only a whole one, or one from the top, counts.
     ranges = parse_range_header(request.headers.get("Range"))
     if ranges is None or ranges.ranges[0][0] == 0:

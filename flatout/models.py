@@ -205,7 +205,7 @@ class Package(db.Model):
     """One uploaded package or file, on one channel (packages.py).
 
     An RPM goes into the channel's dnf repository and a Debian package into
-    its apt repository; a Mac app is offered in the Sparkle appcast; any
+    its apt repository; a snap is listed in its feed; a Mac app is offered in the Sparkle appcast; any
     other file (an AppImage, a tarball) is offered as a download. A package is ``queued``, then ``processing`` while the job
     reads, signs and indexes it, then ``live`` if it is the newest version of
     its name and architecture on the channel, or ``superseded`` if a newer
@@ -217,7 +217,7 @@ class Package(db.Model):
     __table_args__ = (db.Index("ix_packages_head", "format", "channel", "status"),)
 
     id = db.Column(db.Integer, primary_key=True)
-    format = db.Column(db.String(8), default="", nullable=False)       # rpm | deb | appimage | macos | windows | file
+    format = db.Column(db.String(8), default="", nullable=False)       # rpm | deb | snap | appimage | macos | windows | file
     channel = db.Column(db.String(20), nullable=False)                  # stable | beta
     name = db.Column(db.String(255), default="", nullable=False)        # the package's name, or a file's download name
     version = db.Column(db.String(120), default="", nullable=False)     # shown on the site: 1.4.0
@@ -228,7 +228,8 @@ class Package(db.Model):
     summary = db.Column(db.String(500), default="", nullable=False)
     control = db.Column(db.Text, default="", nullable=False)            # a Debian package's control paragraph, for the index;
                                                                         # "package" for a Mac installer Sparkle runs;
-                                                                        # exe or msi for a Windows app
+                                                                        # exe or msi for a Windows app;
+                                                                        # a snap's confinement
     notes = db.Column(db.Text, default="", nullable=False)              # Markdown
     status = db.Column(db.String(12), default="queued", nullable=False, index=True)
     path = db.Column(db.String(400))                                    # under DATA_DIR/packages

@@ -104,7 +104,7 @@ APP_CARD = {
             "published_at": {"type": "string", "format": "date-time"},
             "notes_md": {"type": ["string", "null"], "format": "markdown"}}}},
         "formats": {"type": "array", "items": {"type": "string", "enum": [
-            "flatpak", "appimage", "deb", "rpm", "macos", "windows", "files"]}},
+            "flatpak", "appimage", "deb", "rpm", "snap", "macos", "windows", "files"]}},
         "features": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
             "title": {"type": ["string", "null"]}, "body_md": {"type": ["string", "null"], "format": "markdown"},
             "icon": {"type": ["string", "null"]}, "color": {"type": ["string", "null"]}}}},
@@ -173,7 +173,7 @@ def spec() -> dict:
                           "notes": {"type": "string", "format": "markdown"}}
                 op["requestBody"] = {"content": {
                     "multipart/form-data": {"schema": {"type": "object", "properties": {
-                        "file": {"type": "string", "format": "binary", "description": "An .rpm, a .deb, an AppImage, a Mac or Windows app, or any other file"},
+                        "file": {"type": "string", "format": "binary", "description": "An .rpm, a .deb, a .snap, an AppImage, a Mac or Windows app, or any other file"},
                         **fields}, "required": ["file"]}},
                     "application/json": {"schema": {"type": "object", "properties": {
                         "url": {"type": "string", "description": "An https address to download the file from"},
@@ -186,7 +186,7 @@ def spec() -> dict:
         "info": {
             "title": "Flatout API", "version": __version__,
             "description": ("Edit and publish the site, manage media, upload and promote Flatpak releases, "
-                            "publish RPM and Debian packages and other downloads, "
+                            "publish RPM and Debian packages, snaps and other downloads, "
                             "and read install numbers. Send `Authorization: Bearer <token>`; tokens are made "
                             "in the admin under API and agents. Changes to the site go to a draft; "
                             "POST /site/publish makes them live. Scopes: "

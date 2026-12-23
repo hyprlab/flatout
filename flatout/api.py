@@ -910,6 +910,7 @@ def _package_json(p, with_log: bool = False, job=_LOOK_UP) -> dict:
         # for (sparkle:os), and the signature WinSparkle checks.
         "winsparkle": {"kind": p.control or None, "os": packages.windows.OS.get(p.arch) if p.arch else None,
                        "ed_signature": p.signature or None} if p.format == "windows" else None,
+        "snap": {"confinement": p.control or None} if p.format == "snap" else None,
         "error": p.error or None, "created_by": p.created_by,
         "created_at": p.created_at.isoformat() + "Z",
         "published_at": p.published_at.isoformat() + "Z" if p.published_at else None,
@@ -920,14 +921,14 @@ def _package_json(p, with_log: bool = False, job=_LOOK_UP) -> dict:
 def _format_filter(value) -> str:
     from .packages import FORMATS
     if value not in FORMATS:
-        raise ApiError(400, "format is rpm, deb, appimage, macos, windows or file.")
+        raise ApiError(400, "format is rpm, deb, snap, appimage, macos, windows or file.")
     return value
 
 
 @bp.route("/packages")
 @needs("read")
 def packages_list():
-    """Packages and files, newest first. Filter with ?format=rpm|deb|appimage|macos|windows|file,
+    """Packages and files, newest first. Filter with ?format=rpm|deb|snap|appimage|macos|windows|file,
     ?channel= and ?status=."""
     from .models import Package
     query = Package.query
@@ -962,7 +963,8 @@ def _store_package(save) -> tuple[str, int]:
 def packages_create():
     """Upload a package or a file: multipart with "file", "channel" and
     optional "notes". An .rpm goes into the dnf repository and a .deb into
-    the apt repository, signed. An AppImage is told to update from this site
+    the apt repository, signed. A .snap is offered with the commands that
+    install it, and listed in the feed an installed one checks. An AppImage is told to update from this site
     and gets a zsync file; its "name" defaults to the file's name without the
     version, so each upload takes over the address installed copies check.
     A Mac app (.dmg, .pkg, or a .zip or tarball holding an .app) is signed

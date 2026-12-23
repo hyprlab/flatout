@@ -5,3 +5,4 @@ requests==2.34.2
 gunicorn==22.0.0
 Markdown==3.8.1
 cryptography==51.0.1
+PyYAML==6.0.5

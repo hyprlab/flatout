@@ -24,6 +24,9 @@ Everything Flatout does. The [README](../README.md) has the short version, and
 - DEB: an uploaded `.deb` goes into a signed apt repository. The `.sources`
   file people add carries the key inside it. Installs update with
   `apt upgrade` or the system's software app.
+- Snap: an uploaded `.snap` is offered with the commands that install it and
+  connect its interfaces. snapd takes updates only from Canonical's store, so
+  each channel has a small feed the app can check to say a new version is out.
 - AppImage: each upload is told to check your site for updates and gets a
   zsync file. Gear Lever, AppImageLauncher and AppImageUpdate bring each new
   version. The last two fetch only the blocks that changed.

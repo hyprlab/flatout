@@ -196,11 +196,12 @@ def not_found_page():
 
 
 # Addresses that aren't the website: the admin and the API, and everything
-# Flatpak, dnf, apt, AppImage, Sparkle and WinSparkle clients fetch. A missing repository file
+# Flatpak, dnf, apt, AppImage, Sparkle and WinSparkle clients and installed
+# snaps fetch. A missing repository file
 # must stay a plain 404, never the site's page or a maintenance 503: clients
 # probe for optional files, and a 503 would fail their update.
 NOT_THE_SITE = ("/admin", "/api/", "/mcp", "/setup", "/login", "/register", "/logout",
-                "/repo/", "/flatpak/", "/rpm/", "/deb/", "/download/", "/appimage/", "/sparkle/", "/macos/",
+                "/repo/", "/flatpak/", "/rpm/", "/deb/", "/download/", "/snap/", "/appimage/", "/sparkle/", "/macos/",
                 "/winsparkle/", "/windows/", "/media/", "/static/")
 
 

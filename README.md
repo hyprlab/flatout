@@ -27,7 +27,7 @@
 
 Flatout publishes a Linux app, and its Mac and Windows versions, from one
 Docker container. It runs signed Flatpak, dnf and apt repositories, serves
-AppImages and Sparkle and WinSparkle appcasts that let the app update itself,
+snaps, AppImages, and Sparkle and WinSparkle appcasts that let the app update itself,
 and gives the app a homepage that you edit in the browser or turn off. Upload
 a file and the update reaches every install.
 
@@ -38,6 +38,8 @@ a file and the update reaches every install.
   `flatpak update`.
 - RPMs and DEBs go into signed dnf and apt repositories, and installs update
   with `dnf upgrade`, `apt upgrade` or the system's software app.
+- Snaps get the commands that install them, and a feed the app can check to
+  say a new version is out. snapd itself only updates from Canonical's store.
 - AppImages check your site for updates and get zsync files, so
   AppImageLauncher and AppImageUpdate fetch only the blocks that changed.
 - Mac apps (`.dmg`, `.pkg` or a zipped `.app`) and Windows apps (`.exe` or

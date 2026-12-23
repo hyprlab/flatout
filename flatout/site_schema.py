@@ -1120,6 +1120,14 @@ def install_fields(title: str) -> dict:
                           [], help="Shown once an RPM is published under Releases."),
         **_install_format("deb", "Offer the apt repository", "Debian and Ubuntu package", "", "",
                           [], help="Shown once a Debian package is published under Releases."),
+        **_install_format("snap", "Offer the snap", "Snap", "",
+                          "snapd doesn't update a snap installed this way. For a new version, quit the app and run "
+                          "the same commands.",
+                          [], help="Shown once a snap is published under Releases.",
+                          extra={"connect": textarea("Interfaces to connect", "", max=600,
+                                                     help="The plugs snapd leaves unconnected, one per line, such as "
+                                                          "password-manager-service. Each adds a snap connect "
+                                                          "command after the install.")}),
         **_install_format("appimage", "Offer the AppImage", "AppImage", "", "",
                           [], help="Shown once an AppImage is published under Releases."),
         **_install_format("macos", "Offer the Mac app", "macOS",
@@ -1145,7 +1153,7 @@ def install_fields(title: str) -> dict:
 
 
 INSTALL_FOLDS = [("ref", "Install file (.flatpakref)"), ("bundle", "Full .flatpak download"),
-                 ("repo", "Flatpak repository"), ("rpm", "dnf repository"), ("deb", "apt repository"),
+                 ("repo", "Flatpak repository"), ("rpm", "dnf repository"), ("deb", "apt repository"), ("snap", "Snap"),
                  ("appimage", "AppImage"), ("macos", "macOS"), ("windows", "Windows"), ("files", "Other downloads")]
 
 
