@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+- Flatout and another app at the same address on a different port no longer sign each other out. Everyone signs in once more after this update
+
 ## [2.30.0] — 2026-12-23
 
 ### Added

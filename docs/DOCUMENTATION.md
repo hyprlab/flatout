@@ -959,7 +959,7 @@ apply.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `IMAGE_TAG` | `latest` | The image to run: `latest` for stable, `beta`, or a version to pin |
-| `SECRET_KEY` | generated | Signs sessions. If unset, one is generated and kept in the volume |
+| `SECRET_KEY` | generated | Signs sessions. If unset, one is generated and kept in the volume. The sign-in cookies are named after it so that other apps at the same address don't sign this one out |
 | `SESSION_COOKIE_SECURE` | `0` | Set to `1` when the site is served over HTTPS |
 | `TRUST_PROXY` | `0` | How many reverse proxies are in front; see below |
 | `MAX_UPLOAD_MB` | `2048` | The largest bundle accepted |
