@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- The interface kit shared by the Hyprlab apps is updated. Nothing in Flatout looks or works differently
+
 ## [2.30.2] — 2026-12-29
 
 ### Changed
