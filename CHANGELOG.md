@@ -6,6 +6,9 @@ All notable changes to Flatout are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+- Sign out asks first, just above your name in the sidebar
+
 ## [2.30.1] — 2026-12-23
 
 ### Fixed
